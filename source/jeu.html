@@ -131,6 +131,7 @@ h1,h2{margin:0;font-weight:700}
 .sig .slat:not(.on){animation:dim 1.6s ease-in-out var(--w) both}
 .sig .p.up>div{animation:halo 4.5s ease-in-out calc(var(--w) + 6.5s) infinite}
 .sig .p.up>div::after{content:'';position:absolute;inset:0;border-radius:50%;animation:onde 1.2s ease-out var(--w) backwards}
+.nudge .p.up>div{animation:halo 4.5s ease-in-out 6.5s infinite}
 .nudge .p.up>div::after{content:'';position:absolute;inset:0;border-radius:50%;animation:onde 1.2s ease-out backwards}
 .p.b{--o:31,78,95}.p.r{--o:181,67,46}
 @keyframes dim{0%,100%{opacity:1}13%,68%{opacity:.22}}
@@ -327,10 +328,10 @@ function newGame() {
 }
 function begin(pl) { G.turn = pl; G.say = null; G.pass = 0; play(); }
 function signal(wait = 0) {
-  const e = $('game'); e.classList.remove('sig'); e.style.setProperty('--w', wait + 's'); e.style.setProperty('--s', C * .3 + 'px');
+  const e = $('game'); e.classList.remove('sig', 'nudge'); e.style.setProperty('--w', wait + 's'); e.style.setProperty('--s', C * .3 + 'px');
   void e.offsetWidth; e.classList.add('sig'); G.seen = false;
 }
-const hushSignal = () => { $('game').classList.remove('sig'); G.seen = true; };
+const hushSignal = () => { $('game').classList.remove('sig', 'nudge'); G.seen = true; };
 function play(wait = 0) {
   G.phase = 'play'; H = drag = bot = null; G.paid = 0; refuse(''); G.can = movable(G.turn);
   if (!G.can.length) {
@@ -449,7 +450,7 @@ function aim(f) {
 }
 /* dit pourquoi un coup est refusé, dans la réglette du joueur, une fois le doigt levé */
 function refuse(text) { clearTimeout(hintTimer); hint = text; if (text) hintTimer = setTimeout(() => { hint = ''; render(); }, 2600); }
-function nudge() { const e = $('game'); e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); clearTimeout(e.timer); e.timer = setTimeout(() => e.classList.remove('nudge'), 1300); }
+function nudge() { const e = $('game'); e.classList.remove('sig', 'nudge'); void e.offsetWidth; e.classList.add('nudge'); } /* remplace le signal du tour : onde tout de suite, puis halo tardif */
 function whyNot(f) {
   const i = G.pawns.findIndex(p => p.pl === G.turn && Math.hypot(f.x - (p.c + .5) * C, f.y - (p.r + .5) * C) < C * .5);
   if (i < 0) return render();

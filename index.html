@@ -575,8 +575,9 @@ function card() {
   el.className = over ? 'win ' : ''; el.style.cssText = over ? `--c:var(--${TEAM[G.winner]});--ct:var(--${G.winner ? 'rt' : 'b'})` : '';
   el.innerHTML = over ? `<h2>${NAMES[G.winner]} gagnent</h2><button class="main" id="again">Revanche</button><button id="back">Changer les réglages</button>`
     : '<h2>Pause</h2><button class="main" id="go">Reprendre</button><button id="again" data-sure>Recommencer à zéro</button><button id="back" data-sure>Changer les réglages</button><hr><button id="rules-go">Règles du jeu</button>';
-  const acts = { go: resume, again: newGame, back: toMenu, 'rules-go': openRules };
+  const acts = { go: resume, again: newGame, back: toMenu, 'rules-go': openRules }, notes = { go: 7, again: 4, back: 2, 'rules-go': 5 };
   for (const b of el.querySelectorAll('button')) b.onclick = () => {
+    key(notes[b.id] + (b.classList.contains('sure') ? 2 : 0)); /* « Confirmer » répond deux notes plus haut */
     if ('sure' in b.dataset && !b.classList.contains('sure')) {
       calmDown(); b.classList.add('sure'); b.dataset.label = b.textContent; b.textContent = 'Confirmer'; b.timer = setTimeout(calmDown, 3500); return;
     }
@@ -585,7 +586,7 @@ function card() {
 }
 function calmDown() { for (const b of $('card').querySelectorAll('.sure')) { clearTimeout(b.timer); b.classList.remove('sure'); b.textContent = b.dataset.label; } }
 $('card').addEventListener('pointerdown', e => { if (!e.target.closest('.sure')) calmDown(); });
-$('pause').onclick = pause;
+$('pause').onclick = () => { if (G && !paused && ['play', 'place'].includes(G.phase)) key(4); pause(); };
 function toMenu() { token++; refuse(''); G = null; H = drag = null; paused = false; store.set('chevrons-partie', null); show('menu'); menu(); }
 
 /* ---------- Règles animées ---------- */

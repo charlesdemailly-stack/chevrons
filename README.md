@@ -1,2 +1,8 @@
-# chevrons
-Jeu de dames revisité
+# Chevrons
+
+Jeu de plateau pour 2 à 4 joueurs sur une même tablette. Jeu personnel, à jouer en famille.
+
+L'application s'installe depuis Safari sur l'iPad (Partager, puis Sur l'écran d'accueil) et fonctionne ensuite sans connexion.
+
+- `index.html`, `sw.js`, `manifest.webmanifest`, `icones/` : fichiers publiés, construits automatiquement.
+- `source/jeu.html` : le jeu. Après une modification : `python3 source/construire.py`.

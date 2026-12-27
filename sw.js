@@ -1,5 +1,5 @@
 /* Chevrons hors ligne : tout est gardé sur l'appareil. Une nouvelle version s'installe en arrière-plan et sert au lancement suivant. */
-const VERSION = 'chevrons-a9c4dc30fc', FICHIERS = ["./", "manifest.webmanifest", "police.woff2", "icones/180.png", "icones/192.png", "icones/512.png"];
+const VERSION = 'chevrons-a8e04e485b', FICHIERS = ["./", "manifest.webmanifest", "police.woff2", "icones/180.png", "icones/192.png", "icones/512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('chevrons-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

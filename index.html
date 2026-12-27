@@ -8,8 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#E7EBE9">
 <meta name="robots" content="noindex">
-<meta name="description" content="Jeu de plateau pour 2 à 4 joueurs sur une tablette.">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Jeu de plateau pour 1 à 4 joueurs, sur tablette ou téléphone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icones/180.png">
 <link rel="icon" href="icones/192.png">
@@ -30,12 +29,15 @@ h1,h2{margin:0;font-weight:700}
 </head>
 <body>
 <i id="safe" aria-hidden="true"></i>
+<i id="band" aria-hidden="true"></i>
 <div id="stage">
 
 <style>
 #menu{display:flex}
 #menu .art{position:relative;width:470px;flex:none;overflow:hidden;background:var(--wood)}
 #menu .art svg{display:block}
+/* le bois du menu va jusqu’au bord de l’écran, même quand l’écran est plus large que le jeu */
+#stage:not(.tel) #menu .art{overflow:visible;clip-path:inset(-1200px 0 -1200px -1200px)}#stage:not(.tel) #menu .art::before{content:'';position:absolute;inset:-1200px 0 -1200px -1200px;background:var(--wood)}#stage:not(.tel) #menu .art svg{position:relative;overflow:visible}
 #menu .form{flex:1;padding:56px 72px 48px;display:flex;flex-direction:column;justify-content:space-between}
 #globe{position:absolute;left:1242px;top:70px;width:52px;height:52px;border-radius:26px;background:var(--off);display:flex;align-items:center;justify-content:center}
 #globe::before{content:'';position:absolute;inset:-14px}
@@ -70,12 +72,12 @@ h1,h2{margin:0;font-weight:700}
   <div class="art">
     <svg role="img" aria-label="Chevrons" width="470" height="1024" viewBox="0 0 470 1024" fill="none" style="display: block">
       <g stroke="#C8A66F" stroke-width="1.6" opacity=".4">
-        <path d="M-10 60 C120 40 300 86 480 54"></path><path d="M-10 150 C140 172 280 128 480 158"></path>
-        <path d="M-10 318 C160 300 330 346 480 312"></path><path d="M-10 334 C160 320 330 366 480 330"></path>
+        <path d="M-1200 60 L-10 60 C120 40 300 86 480 54"></path><path d="M-1200 150 L-10 150 C140 172 280 128 480 158"></path>
+        <path d="M-1200 318 L-10 318 C160 300 330 346 480 312"></path><path d="M-1200 334 L-10 334 C160 320 330 366 480 330"></path>
         
-        <path d="M-10 862 C140 880 330 838 480 868"></path><path d="M-10 972 C140 956 330 994 480 964"></path>
+        <path d="M-1200 862 L-10 862 C140 880 330 838 480 868"></path><path d="M-1200 972 L-10 972 C140 956 330 994 480 964"></path>
       </g>
-      <g stroke="#CDB283" stroke-width="8"><path d="M117 0 V1024"></path><path d="M353 0 V1024"></path><path d="M0 158 H470"></path><path d="M0 394 H470"></path><path d="M0 630 H183"></path><path d="M287 630 H470"></path><path d="M0 866 H470"></path></g>
+      <g stroke="#CDB283" stroke-width="8"><path d="M117 -1200 V2224"></path><path d="M-119 -1200 V2224"></path><path d="M-355 -1200 V2224"></path><path d="M-591 -1200 V2224"></path><path d="M-827 -1200 V2224"></path><path d="M-1063 -1200 V2224"></path><path d="M353 -1200 V2224"></path><path d="M-1200 -314 H470"></path><path d="M-1200 -78 H470"></path><path d="M-1200 158 H470"></path><path d="M-1200 394 H470"></path><path d="M-1200 630 H183"></path><path d="M-1200 866 H470"></path><path d="M-1200 1102 H470"></path><path d="M-1200 1338 H470"></path><path d="M287 630 H470"></path></g>
       <g fill="#5A3F1C" opacity=".22"><circle cx="117" cy="876" r="92"></circle><circle cx="353" cy="404" r="92"></circle><rect x="33" y="84" width="168" height="168" rx="22"></rect></g>
       <circle cx="117" cy="866" r="92" fill="#1F4E5F"></circle>
       <circle cx="353" cy="394" r="92" fill="#B5432E"></circle>
@@ -256,6 +258,8 @@ h1,h2{margin:0;font-weight:700}
 .pts svg{display:block;stroke:#F7EFE0;transform:rotate(90deg);transition:transform .26s cubic-bezier(.2,.9,.3,1) .22s}.pts.two b{transform:translateX(40px)}.pts.two svg{transform:rotate(-90deg)}
 
 /* ---------- Téléphone tenu à la verticale ---------- */
+/* bande invisible : l’iPad y lit une couleur unie et ne floute plus le haut de l’écran */
+#band{position:fixed;left:0;top:0;width:100%;height:12px;background-color:var(--bg);-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:9999}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .mini{display:none!important}
 .tel #menu{flex-direction:column}
@@ -315,8 +319,8 @@ const TEXTS = {
     validate: 'Valider le coup', putBack: 'Remettre le pion à sa place', close: 'Fermer les règles', next: 'Règle suivante', prev: 'Règle précédente',
     rules: [
       ['Le but', k => `Marque ${k}\u00a0points pour gagner le round\u00a0: 1 par pion posé sur une case de départ adverse.`, 'Un pion arrivé ne bouge plus, mais on peut rebondir dessus.'],
-      ['Avancer', 'Fais glisser ton pion dans le sens de sa flèche, aussi loin que tu veux. Touche ta réglette pour valider.', (solo, k) => `Première sortie\u00a0: au moins 2\u00a0cases. Sors ${k - 1}\u00a0pions avant d’en rejouer un.`],
-      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne ta flèche à gauche ou à droite. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion. Bloqué devant et sur au moins un côté\u00a0? <span style="white-space:nowrap">Demi-tour</span> permis.'],
+      ['Avancer', 'Fais glisser ton pion dans le sens de sa flèche, aussi loin que tu veux. Touche ta réglette pour valider.', (solo, k) => `Sors ${k - 1}\u00a0pions avant d’en rejouer un.<br>Chaque sortie\u00a0: au moins 2\u00a0cases.`],
+      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne ta flèche à gauche ou à droite. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion.<br>Bloqué devant et sur au moins un côté\u00a0? <span style="white-space:nowrap">Demi-tour</span> permis.'],
       ['Traverser', 'Franchis un bord\u00a0: ton pion revient par le bord opposé.', 'Tu ne peux pas finir ton tour là où tu l’as commencé.'],
       ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. Ton chrono à zéro\u00a0=\u00a01\u00a0point pour l’adversaire.', solo => solo ? 'Le tour passe alors, et les chronos repartent comme au début. À chaque coup, l’ordinateur te rend la moitié du temps choisi.' : 'Le tour passe alors, et les chronos repartent comme au début.'],
       ['Les rounds', 'L’équipe qui perd un round place un pion mort sur une case marquée, puis joue en premier.', 'Le pion mort reste jusqu’à la fin de la partie. Tout le monde peut rebondir dessus.']
@@ -336,8 +340,8 @@ const TEXTS = {
     validate: 'Confirm move', putBack: 'Put the pawn back', close: 'Close the rules', next: 'Next rule', prev: 'Previous rule',
     rules: [
       ['The goal', k => `Score ${k}\u00a0points to win the round: 1 for each pawn that stops on an opponent’s starting space.`, 'A pawn that has scored stays put, but you can bounce off it.'],
-      ['Moving', 'Slide your pawn the way its arrow points, as far as you like. Tap your bar to confirm.', (solo, k) => `A pawn’s first move: at least 2\u00a0spaces. Bring out ${k - 1}\u00a0pawns before moving one again.`],
-      ['Bouncing', 'Pawn in the way? Turn your arrow left or right. Chain as many bounces as you like.', 'Never jump over a pawn. Blocked ahead and on at least one side? You may turn back.'],
+      ['Moving', 'Slide your pawn the way its arrow points, as far as you like. Tap your bar to confirm.', (solo, k) => `Bring out ${k - 1}\u00a0pawns before moving one again. A pawn’s first move: at least 2\u00a0spaces.`],
+      ['Bouncing', 'Pawn in the way? Turn your arrow left or right. Chain as many bounces as you like.', 'Never jump over a pawn.<br>Blocked ahead and on at least one side? You may turn back.'],
       ['Edges', 'Slide off one edge and your pawn reappears on the opposite side.', 'You can’t end your turn where you began it.'],
       ['The clock', 'The time you use goes to the other team. If your clock hits zero, they score 1\u00a0point.', solo => solo ? 'Then both clocks reset, and the next player goes. After each computer move, you get back half the time you set.' : 'Then both clocks reset, and the next player goes.'],
       ['Rounds', 'The losing team places a blocker on a marked space, then goes first.', 'Blockers stay on the board until the game ends. Anyone can bounce off them.']

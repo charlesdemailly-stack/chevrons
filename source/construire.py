@@ -8,8 +8,7 @@ def un(a,b,n=1):
     global h; assert h.count(a)==n,(h.count(a),a[:70]); h=h.replace(a,b)
 h,k=re.subn(r'<meta name="claude:search".*?>\n','',h); assert k==1
 h,k=re.subn(r'<link rel="stylesheet" href="https://fonts[^>]*>\n','''<meta name="robots" content="noindex">
-<meta name="description" content="Jeu de plateau pour 2 à 4 joueurs sur une tablette.">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Jeu de plateau pour 1 à 4 joueurs, sur tablette ou téléphone.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icones/180.png">
 <link rel="icon" href="icones/192.png">

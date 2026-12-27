@@ -348,11 +348,13 @@ function commit() {
   Object.assign(p, { r: s.r, c: s.c, d: s.d, moved: true, locked: goal }); H = null;
   if (goal) { G.pts[team]++; snd.goal(); } else snd.lay();
   const robot = isBot(p.pl);
-  if (robot) keepTrace();
-  else if (cfg.trace) goal && !calm ? replay(path, team) : fade();
-  else $('trace').innerHTML = '';
+  const show = goal && !calm && !(robot && cfg.trace); /* le trajet d’un but se rejoue toujours, même sans la trace */
+  if (show) replay(path, team);
+  else if (!cfg.trace) $('trace').innerHTML = '';
+  else if (robot) keepTrace();
+  else fade();
   if (G.pts[team] >= n) return roundWon(team);
-  G.turn = (G.turn + 1) % 4; play(goal && !calm && !robot ? 1.1 : 0);
+  G.turn = (G.turn + 1) % 4; play(show ? 1.1 : 0);
 }
 function timeUp(team) {
   refuse('');

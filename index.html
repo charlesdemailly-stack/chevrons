@@ -239,7 +239,10 @@ function wood(f, vol = .5, dur = .12, at = 0) {
 }
 /* petit coup de bois sec, sans résonance ; sans hauteur donnée : tirage au sort et dernières secondes */
 function click(hz) {
-  if (!AC || AC.state !== 'running') return;
+  if (!AC) return;
+  if (AC.state !== 'running') { /* le son se réveille (lancement, retour dans le jeu) : jouer dès qu’il est prêt, sauf s’il tarde trop */
+    const c = AC, t0 = performance.now(); return void c.resume().then(() => { if (c === AC && c.state === 'running' && performance.now() - t0 < 400) click(hz); }).catch(() => {});
+  }
   const t = AC.currentTime, n = Math.ceil(AC.sampleRate * .008), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
   let s = 7; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 1073741823.5 - 1) * (1 - i / n) ** 3; }
   const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), o = AC.createOscillator(), h = AC.createGain();
@@ -352,11 +355,9 @@ function commit() {
   const path = H.path, team = p.pl % 2, goal = homeOf(s.r, s.c) === 1 - team;
   Object.assign(p, { r: s.r, c: s.c, d: s.d, moved: true, locked: goal }); H = null;
   if (goal) { G.pts[team]++; snd.goal(); } else snd.lay();
-  const robot = isBot(p.pl);
-  const show = goal && !calm && !(robot && cfg.trace); /* le trajet d’un but se rejoue toujours, même sans la trace */
+  const show = goal && !calm; /* le trajet d’un but se rejoue toujours, même sans la trace ; le signal du tour vient ensuite */
   if (show) replay(path, team);
   else if (!cfg.trace) $('trace').innerHTML = '';
-  else if (robot) keepTrace();
   else fade();
   if (G.pts[team] >= n) return roundWon(team);
   G.turn = (G.turn + 1) % 4; play(show ? 1.1 : 0);
@@ -565,8 +566,6 @@ function draw() {
   t.style.opacity = 1; t.dataset.live = 1; clearTimeout(t.timer);
   t.innerHTML = `<circle cx="${(p.c + .5) * C}" cy="${(p.r + .5) * C}" r="${C * .355}" stroke="${col}" stroke-width="3" stroke-dasharray="3 9" opacity=".75"/><path d="${lines(H.path).map(curve).join('')}" stroke="${col}" stroke-width="6" opacity=".42"/>`;
 }
-/* le trajet de l’ordinateur reste affiché jusqu’à ce que la personne prenne un pion */
-function keepTrace() { const t = $('trace'); delete t.dataset.live; clearTimeout(t.timer); }
 function fade() { const t = $('trace'); delete t.dataset.live; t.style.opacity = 0; t.timer = setTimeout(() => { if (!t.dataset.live) t.innerHTML = ''; }, 420); }
 function replay(path, team) {
   const t = $('trace'), parts = lines(path).map(curve); delete t.dataset.live; t.style.opacity = 1;

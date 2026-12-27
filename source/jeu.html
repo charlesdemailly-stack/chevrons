@@ -859,7 +859,7 @@ function openPhoto(g) {
   const wait = (ms, f) => anim(ms, () => {}, f);
   /* le coup se joue, de rebond en rebond */
   function play(done) {
-    const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(1, 4600 / all), at = []; let t = 0;
+    const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(first ? Math.max(1, 1500 / all) : 1, 4600 / all), at = []; /* la première fois, un coup court prend son temps */ let t = 0;
     for (let i = 1; i <= n; i++) { const turn = turns.includes(i); at.push([t, turn]); t += (turn ? stop : 0) + slow; }
     let k = 0, last = -1; held(true); dim(1); pic.classList.remove('defi');
     anim(all * z, ms => {
@@ -917,29 +917,18 @@ function openPhoto(g) {
   photo = { stop() { live = false; run++; } , fit() { slide(0); $('mist').hidden = tel; tint(); } }; tint();
   slide(0); btns[1].tabIndex = -1;
   if (calm || G.shown) return settle();
-  /* première fois : tous les buts, une note à chaque arrivée ; le plus beau gonfle en musique, revient à son départ et se joue */
-  G.shown = true; first = true; const trial = !!essai; if (trial) { dim(1, true); for (const e of castE) e.style.opacity = 0; } else dim(.16, true); set(n); pic.classList.add('all', 'mute'); count.querySelector('b').textContent = 0;
+  /* première fois : tous les buts, une note à chaque arrivée, puis le plus beau se nomme et se joue */
+  G.shown = true; first = true; dim(1, true); for (const e of castE) e.style.opacity = 0; set(n); pic.classList.add('all', 'mute'); count.querySelector('b').textContent = 0;
   const M = goals.length, draw = 340, gap = M > 1 ? Math.max(80, Math.min(270, 1700 / M)) : 0, soft = t => t * t * (3 - 2 * t); let c = 0;
   part = size.map(() => 0); fine = 1; bold = 7; paint();
   anim(250 + draw + (M - 1) * gap, ms => {
     goals.forEach((x, i) => { x.q = 1 - (1 - Math.max(0, Math.min(1, (ms - 250 - i * gap) / draw))) ** 3; });
     let left = star.q * star.parts.reduce((s, q) => s + q.l, 0); part = star.parts.map(q => { const k = Math.min(1, Math.max(0, left / q.l)); left -= q.l; return k; }); paint();
     while (c < M && ms >= 250 + c * gap + draw * .72) { wood(note(M > 11 ? Math.round(c * 10 / (M - 1)) : c) / 2, .34, .16); c++; }
-  }, () => {
-    const up = [0, 2, 4, 5, 7, 9]; let r = 0;
-    if (trial) return reveal(up);
-    anim(620, (ms, t) => {
-      while (r < 6 && ms >= r * 76) { wood(note(up[r]), .14 + .07 * r, r < 5 ? .14 : .4); r++; }
-      fine = Math.max(0, 1 - t * 1.8); bold = t < .62 ? 7 + 17 * soft(t / .62) : 24 - 9 * soft((t - .62) / .38); paint();
-    }, () => wait(160, () => {
-      let k = 0; anim(300, (ms, t) => { while (k < 3 && t >= .1 + k * .3) wood(note(4 - 2 * k++) / 2, .2, .1); set(n * (1 - t * t)); }, () => {
-        pic.classList.remove('all', 'mute'); set(0); held(false); dim(1); wait(170, () => play(() => wait(900, () => { first = false; count.classList.add('done'); })));
-      });
-    }));
-  });
+  }, reveal);
   /* 1. le trait et la phrase s’épaississent ensemble ; 2. les pions touchés se posent, puis celui qui marque ; 3. tout se rembobine et la phrase fait place au compte ; 4. le coup se joue */
-  function reveal(up) {
-    let r = 0; const talk = $$('.talk'), u0 = count.querySelector('u'), base = 160;
+  function reveal() {
+    const up = [0, 2, 4, 5, 7, 9]; let r = 0; const talk = $$('.talk'), u0 = count.querySelector('u'), base = 160;
     title = document.createElement('div'); title.className = 'title'; title.textContent = tx.finest; talk.append(title);
     const drop = title.offsetHeight / 2 + 60 * .345, y0 = base - drop; title.style.transform = `translateY(${y0}px)`;
     anim(700, (ms, t) => {
@@ -954,13 +943,13 @@ function openPhoto(g) {
     }));
     function back() {
       /* la phrase rejoint sa place définitive, mesurée sur l’écran */
-      count.classList.add('wait'); const T = talk.getBoundingClientRect(), q = talk.offsetWidth / T.width, U = u0.getBoundingClientRect(), k = 48 / 60, X = (U.left - T.left) * q, Y = (U.top - T.top) * q + (56 - 60 * k) / 2, b = count.querySelector('b'), s = count.querySelector('span'), all = Math.max(560, Math.min(900, 420 + turns.length * 36)); let m = turns.length;
+      count.classList.add('wait'); const T = talk.getBoundingClientRect(), q = talk.offsetWidth / T.width, U = u0.getBoundingClientRect(), k = 48 / 60, X = (U.left - T.left) * q, Y = (U.top - T.top) * q + (56 - 60 * k) / 2, b = count.querySelector('b'), s = count.querySelector('span'), all = Math.min(1050, 850 + turns.length * 20); let m = turns.length;
       b.style.opacity = s.style.opacity = 0; pic.classList.remove('mute'); held(true);
       anim(all, (ms, t) => {
         const v = spot(full * (1 - soft(t))); while (m && turns[m - 1] - 1 >= v) { wood(bounce(m), .26, .1); m--; } set(v);
         const z = soft(Math.min(1, t / .7)); title.style.transform = `translate(${X * z}px,${y0 + (Y - y0) * z}px) scale(${1 + (k - 1) * z})`;
         const w = Math.max(0, (t - .55) / .45); b.style.opacity = s.style.opacity = w; b.style.scale = .7 + .3 * soft(w);
-      }, () => { tidy(); wait(160, () => play(() => wait(900, () => { first = false; count.classList.add('done'); }))); });
+      }, () => { tidy(); wait(280, () => play(() => wait(900, () => { first = false; count.classList.add('done'); }))); });
     }
   }
 }

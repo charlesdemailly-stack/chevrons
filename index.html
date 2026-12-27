@@ -239,9 +239,9 @@ const TEXTS = {
     rules: [
       ['Le but', k => `Marque ${k}\u00a0points pour gagner le round\u00a0: 1 par pion posé sur une case de départ adverse.`, 'Un pion arrivé ne bouge plus, mais on peut rebondir dessus.'],
       ['Avancer', 'Fais glisser ton pion dans le sens de sa flèche, aussi loin que tu veux. Touche ta réglette pour valider.', (solo, k) => `Première sortie\u00a0: au moins 2\u00a0cases. Sors ${k - 1}\u00a0pions avant d’en rejouer un.`],
-      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne ta flèche à gauche ou à droite. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion. <span style="white-space:nowrap">Demi-tour</span> permis si au moins un côté est bloqué aussi.'],
+      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne ta flèche à gauche ou à droite. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion. Bloqué devant et sur au moins un côté\u00a0? <span style="white-space:nowrap">Demi-tour</span> permis.'],
       ['Traverser', 'Franchis un bord\u00a0: ton pion revient par le bord opposé.', 'Tu ne peux pas finir ton tour là où tu l’as commencé.'],
-      ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. Ton chrono à zéro\u00a0=\u00a01\u00a0point pour l’adversaire.', solo => solo ? 'Le tour passe, et les chronos repartent comme au début. À chaque coup, l’ordinateur te rend la moitié du temps choisi.' : 'Le tour passe, et les chronos repartent comme au début.'],
+      ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. Ton chrono à zéro\u00a0=\u00a01\u00a0point pour l’adversaire.', solo => solo ? 'Le tour passe alors, et les chronos repartent comme au début. À chaque coup, l’ordinateur te rend la moitié du temps choisi.' : 'Le tour passe alors, et les chronos repartent comme au début.'],
       ['Les rounds', 'L’équipe qui perd un round place un pion mort sur une case marquée, puis joue en premier.', 'Le pion mort reste jusqu’à la fin de la partie. Tout le monde peut rebondir dessus.']
     ]
   },
@@ -259,9 +259,9 @@ const TEXTS = {
     rules: [
       ['The goal', k => `Score ${k}\u00a0points to win the round: 1 for each pawn that stops on an opponent’s starting space.`, 'A pawn that has scored stays put, but you can bounce off it.'],
       ['Moving', 'Slide your pawn the way its arrow points, as far as you like. Tap your bar to confirm.', (solo, k) => `A pawn’s first move: at least 2\u00a0spaces. Bring out ${k - 1}\u00a0pawns before moving one again.`],
-      ['Bouncing', 'Pawn in the way? Turn your arrow left or right. Chain as many bounces as you like.', 'Never jump over a pawn. You may turn back if at least one side is blocked too.'],
+      ['Bouncing', 'Pawn in the way? Turn your arrow left or right. Chain as many bounces as you like.', 'Never jump over a pawn. Blocked ahead and on at least one side? You may turn back.'],
       ['Edges', 'Slide off one edge and your pawn reappears on the opposite side.', 'You can’t end your turn where you began it.'],
-      ['The clock', 'The time you use goes to the other team. If your clock hits zero, they score 1\u00a0point.', solo => solo ? 'Play passes to the next player, and both clocks reset. After each computer move, you get back half the time you set.' : 'Play passes to the next player, and both clocks reset.'],
+      ['The clock', 'The time you use goes to the other team. If your clock hits zero, they score 1\u00a0point.', solo => solo ? 'Then both clocks reset, and the next player goes. After each computer move, you get back half the time you set.' : 'Then both clocks reset, and the next player goes.'],
       ['Rounds', 'The losing team places a blocker on a marked space, then goes first.', 'Blockers stay on the board until the game ends. Anyone can bounce off them.']
     ]
   }

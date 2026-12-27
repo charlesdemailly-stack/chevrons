@@ -19,7 +19,7 @@ un('<style>\n:root{','<style>\n@font-face{font-family:"Hanken Grotesk";font-weig
 # le son passe même en mode silencieux, et repart proprement après un retour dans le jeu
 un("function wake() { try {","function wake() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback';")
 un("if (document.hidden) pause(); else awake(); });","if (document.hidden) { pause(); if (AC) { AC.close().catch(() => {}); AC = null; } } else awake(); });")
-un("const hot = window.claude?.hot;\nhot?.snapshot?.(() => ({ G }));\nif (hot?.ready) hot.ready(boot); else boot(hot?.data);","boot();\nif ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});\nnavigator.storage?.persist?.().catch(() => {});")
+un("const hot = window.claude?.hot;\nhot?.snapshot?.(() => ({ G }));\nif (hot?.ready) hot.ready(boot); else boot(hot?.data);","boot();\nif ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => {\n  /* cherche une nouvelle version au lancement et à chaque retour dans le jeu */\n  const look = () => { if (!document.hidden) r.update().catch(() => {}); };\n  look(); document.addEventListener('visibilitychange', look);\n}).catch(() => {});\nnavigator.storage?.persist?.().catch(() => {});")
 (app/'index.html').write_text(h)
 (app/'manifest.webmanifest').write_text(json.dumps({"name":"Chevrons","short_name":"Chevrons","lang":"fr","id":"./","start_url":"./","scope":"./","display":"standalone","orientation":"landscape","background_color":"#E7EBE9","theme_color":"#E7EBE9","icons":[{"src":f"icones/{s}.png","sizes":f"{s}x{s}","type":"image/png","purpose":"any"} for s in(192,512)]},ensure_ascii=False,indent=1))
 import cairosvg

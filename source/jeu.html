@@ -39,6 +39,7 @@ h1,h2{margin:0;font-weight:700}
 .pill{height:64px;border-radius:32px;background:var(--off);min-width:88px;padding:0 28px}
 .pill[aria-pressed=true]{background:var(--ink);color:#fff}
 .pill.b[aria-pressed=true]{background:var(--b)}.pill.r[aria-pressed=true]{background:var(--r)}
+.pill.lvl{padding:0 19px}
 .opts .ask{width:188px;font-size:22px}
 .opts .time{gap:24px}.step{display:flex;gap:8px}
 .step button{width:64px;height:64px;border-radius:32px;background:#fff;font-size:32px;box-shadow:0 3px 8px rgba(29,37,35,.14);touch-action:none}
@@ -103,6 +104,8 @@ h1,h2{margin:0;font-weight:700}
 .slat .n{position:absolute;left:calc(50% - 150px);top:4px;width:44px;height:44px;border-radius:22px;background:#fff;color:var(--ct);display:grid;place-items:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--c)}
 .slat .u{position:absolute;top:0;width:52px;height:52px;border-radius:26px;background:#fff;box-shadow:0 4px 10px rgba(29,37,35,.16);display:grid;place-items:center}
 .slat .u::before{content:'';position:absolute;inset:-10px}
+.dots{display:flex;gap:17px}.dots i{width:12px;height:12px;border-radius:6px;background:#fff;animation:dots .75s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes dots{0%,75%,100%{opacity:.25}35%{opacity:1}}
 .slat.b{--c:var(--b);--ct:var(--b)}.slat.r{--c:var(--r);--ct:var(--rt)}
 @keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.25)}}
 #board{isolation:isolate;position:absolute;left:287px;top:116px;width:792px;height:792px;border-radius:22px;overflow:hidden;background:var(--wood);box-shadow:0 2px 0 #C9AE82,0 22px 44px rgba(29,37,35,.2);touch-action:none}
@@ -135,7 +138,7 @@ h1,h2{margin:0;font-weight:700}
 @keyframes halo{0%,44%,100%{outline:3px solid #FFFAEE}22%{outline:5.5px solid #FFFAEE}}
 .hush .p,.hush #trace,.hush .spot{opacity:0!important}
 #card{z-index:10;position:absolute;left:453px;top:292px;width:460px;padding:44px 48px 48px;border-radius:28px;background:#F6F8F7;box-shadow:0 24px 48px rgba(60,40,15,.3);display:flex;flex-direction:column;gap:14px;animation:rise .22s ease-out}
-#card:not(.win){top:230px}
+#card:not(.win){top:272px}
 #card hr{width:100%;height:1px;margin:12px 0;border:0;background:#A9B3AF}
 #card h2{font-size:60px;line-height:64px;letter-spacing:-2px;margin-bottom:14px}
 #card button{height:72px;border-radius:36px;background:#DDE3E0}
@@ -197,7 +200,7 @@ h1,h2{margin:0;font-weight:700}
 /* ---------- Réglages ---------- */
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-let cfg = Object.assign({ players: 4, solo: 0, size: 7, clock: 'same', t: 30, tb: 30, tr: 30, rounds: 3, trace: true }, store.get('chevrons-reglages'));
+let cfg = Object.assign({ players: 4, solo: 0, level: 'moyen', size: 7, clock: 'same', t: 30, tb: 30, tr: 30, rounds: 3, trace: true }, store.get('chevrons-reglages'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Mise à l'échelle : la scène fait 1366 × 1024, la taille de l'iPad Air 13 pouces ---------- */
@@ -241,7 +244,7 @@ function click(hz) {
   o.connect(h).connect(AC.destination); o.start(t); o.stop(t + (hz ? .085 : .036));
 }
 /* le menu est un clavier : chaque bouton garde sa note, dans une gamme qui change à chaque visite (classique, puis japonaise) */
-const GAMMES = [[0, 2, 4, 7, 9], [0, 2, 3, 7, 8]], TOUCHES = { players: 0, solo: 5, size: 2, clock: 4, rounds: 6, trace: 8, play: 10 };
+const GAMMES = [[0, 2, 4, 7, 9], [0, 2, 3, 7, 8]], TOUCHES = { players: 0, solo: 5, level: 5, size: 2, clock: 4, rounds: 6, trace: 8, play: 10 };
 let gamme = 0, cran = 4;
 const key = i => click(196 * 2 ** ((GAMMES[gamme][i % 5] + 12 * Math.floor(i / 5)) / 12));
 function nextScale() { gamme = store.get('chevrons-gamme') === 0 ? 1 : 0; store.set('chevrons-gamme', gamme); cran = 4; }
@@ -307,11 +310,12 @@ function deadOK(r, c) {
 
 /* ---------- Déroulement ---------- */
 const later = (ms, f) => { const t = token; setTimeout(() => { if (t === token) f(); }, ms); };
-const startTimes = () => cfg.clock === 'team' ? [cfg.tb * 1000, cfg.tr * 1000] : [cfg.t * 1000, cfg.t * 1000];
+const startTimes = (c = G.cfg) => c.clock === 'team' ? [c.tb * 1000, c.tr * 1000] : [c.t * 1000, c.t * 1000];
 function freshPawns() { return [0, 1, 2, 3].flatMap(pl => homes(pl).map(([r, c]) => ({ pl, r, c, d: pl, moved: false, locked: false }))); }
 function newGame() {
-  token++; refuse(''); setup(cfg.size); paused = false; H = drag = null;
-  G = { cfg: { ...cfg }, won: [0, 0], pts: [0, 0], dead: [], pawns: freshPawns(), time: startTimes(), turn: 0, phase: 'busy', ghost: null, can: [], say: null };
+  token++; bot = null; refuse(''); setup(cfg.size); paused = false; H = drag = null;
+  const c = { ...cfg }; if (c.players === 1 && c.clock === 'team') c.clock = 'same';
+  G = { cfg: c, won: [0, 0], pts: [0, 0], dead: [], pawns: freshPawns(), time: startTimes(c), turn: 0, phase: 'busy', ghost: null, can: [], say: null };
   show('game'); build();
   const first = Math.random() < .5 ? 0 : 1;
   if (calm) return begin(first);
@@ -325,13 +329,13 @@ function signal(wait = 0) {
 }
 const hushSignal = () => { $('game').classList.remove('sig'); G.seen = true; };
 function play(wait = 0) {
-  G.phase = 'play'; H = drag = null; refuse(''); G.can = movable(G.turn);
+  G.phase = 'play'; H = drag = bot = null; G.paid = 0; refuse(''); G.can = movable(G.turn);
   if (!G.can.length) {
     G.phase = 'busy'; G.say = [G.turn, 'Aucun coup possible']; render();
     if (++G.pass >= 4) return later(1600, () => newRound(G.turn % 2, true));
     return later(1600, () => { G.say = null; G.turn = (G.turn + 1) % 4; play(); });
   }
-  G.pass = 0; save(); render(); signal(wait); if (document.hidden) pause();
+  G.pass = 0; save(); render(); if (isBot(G.turn)) hushSignal(); else signal(wait); if (document.hidden) pause();
 }
 function commit() {
   if (paused || drag) return;
@@ -343,10 +347,12 @@ function commit() {
   const path = H.path, team = p.pl % 2, goal = homeOf(s.r, s.c) === 1 - team;
   Object.assign(p, { r: s.r, c: s.c, d: s.d, moved: true, locked: goal }); H = null;
   if (goal) { G.pts[team]++; snd.goal(); } else snd.lay();
-  if (cfg.trace) goal && !calm ? replay(path, team) : fade();
+  const robot = isBot(p.pl);
+  if (robot) keepTrace();
+  else if (cfg.trace) goal && !calm ? replay(path, team) : fade();
   else $('trace').innerHTML = '';
   if (G.pts[team] >= n) return roundWon(team);
-  G.turn = (G.turn + 1) % 4; play(goal && !calm ? 1.1 : 0);
+  G.turn = (G.turn + 1) % 4; play(goal && !calm && !robot ? 1.1 : 0);
 }
 function timeUp(team) {
   refuse('');
@@ -365,19 +371,19 @@ function roundWon(team) {
 function newRound(loser, noDead) {
   G.pawns = freshPawns(); G.pts = [0, 0]; G.time = startTimes(); G.turn = loser; G.ghost = null; H = drag = null; $('trace').innerHTML = '';
   if (noDead) { G.say = null; return begin(loser); }
-  G.phase = 'place'; G.say = [loser, 'Place le pion mort']; G.can = []; save(); far(); render(); if (document.hidden) pause();
+  G.phase = 'place'; bot = null; G.say = isBot(loser) ? null : [loser, 'Place le pion mort']; G.can = []; save(); far(); render(); if (document.hidden) pause();
 }
 function pause() {
   if (!G || paused || !['play', 'place'].includes(G.phase)) return;
-  if (drag) letGo(); refuse(''); paused = true; save(); card(); render();
+  if (drag && !bot) letGo(); refuse(''); paused = true; save(); card(); render();
 }
-function resume() { paused = false; last = performance.now(); card(); render(); if (G.phase === 'play' && !H && !G.seen) signal(); }
+function resume() { paused = false; last = performance.now(); card(); render(); if (G.phase === 'play' && !H && !G.seen && !isBot(G.turn)) signal(); }
 function save() { if (G) store.set('chevrons-partie', { ...G, can: [] }); }
 
 /* ---------- Le doigt ---------- */
 const board = $('board');
 board.addEventListener('pointerdown', e => {
-  if (paused || drag || !G) return;
+  if (paused || drag || !G || isBot(G.turn)) return;
   const f = toBoard(e); refuse('');
   if (G.phase === 'place') { drag = { id: e.pointerId, place: true }; hold(e); return aim(f); }
   if (G.phase !== 'play') return;
@@ -419,12 +425,17 @@ function follow(f) {
     }
     drag.ax += DC[d] * C; drag.ay += DR[d] * C;
     if (go.includes(d)) {
-      const [r, c] = next(s.r, s.c, d), turns = d === s.d ? 0 : d === (s.d + 2) % 4 ? 2 : 1;
-      const t = { r, c, d, via: d, k: s.k + 1, b: s.b + turns, w: wraps(s.r, s.c, d) }; H.path.push(t);
-      const hit = taken(...next(r, c, d), i);
-      if (hit) { if (DC[d]) drag.ay = f.y; else drag.ax = f.x; snd.toc(t.b); shake(hit, d); } else snd.slide();
+      if (advance(d)) { if (DC[d]) drag.ay = f.y; else drag.ax = f.x; }
     } else { H.path.pop(); snd.slide(); }
   }
+}
+/* une case de plus sur le trajet ; renvoie le pion touché, s’il y en a un */
+function advance(d) {
+  const s = H.path.at(-1), [r, c] = next(s.r, s.c, d), turns = d === s.d ? 0 : d === (s.d + 2) % 4 ? 2 : 1;
+  const t = { r, c, d, via: d, k: s.k + 1, b: s.b + turns, w: wraps(s.r, s.c, d) }; H.path.push(t);
+  const hit = taken(...next(r, c, d), H.i);
+  if (hit) { snd.toc(t.b); shake(hit, d); } else snd.slide();
+  return hit;
 }
 function aim(f) {
   const r = Math.floor(f.y / C), c = Math.floor(f.x / C);
@@ -444,7 +455,7 @@ function whyNot(f) {
   else { refuse('Sors d’abord un autre pion'); nudge(); }
   render();
 }
-function undoMove() { if (paused || drag || !H) return; H = null; refuse(''); $('trace').innerHTML = ''; snd.back(); render(); }
+function undoMove() { if (paused || drag || !H || isBot(G.turn)) return; H = null; refuse(''); $('trace').innerHTML = ''; snd.back(); render(); }
 
 /* ---------- Affichage ---------- */
 function show(id) { if (id === 'menu') nextScale(); $('menu').hidden = id !== 'menu'; $('game').hidden = id !== 'game'; }
@@ -452,7 +463,7 @@ const ONE = 'M29 60L50 39L71 60', TWO = 'M29 50L50 29L71 50M29 72L50 51L71 72', 
 let els = [], angle = [], twin, slats = [];
 /* une réglette par personne : à 2, chacun en a une ; à 3, la personne seule en a une */
 const POS = [[683, 958, 0], [237, 512, 90], [683, 66, 180], [1129, 512, -90]];
-const alone = team => G.cfg.players === 2 || (G.cfg.players === 3 && G.cfg.solo === team);
+const alone = team => G.cfg.players < 3 || (G.cfg.players === 3 && G.cfg.solo === team);
 const slatOf = pl => alone(pl % 2) ? (pl % 2 ? 3 : 0) : pl;
 function build() {
   const s = C * .846;
@@ -467,6 +478,7 @@ function build() {
   $('trace').innerHTML = ''; card(); render();
 }
 const at = (el, x, y) => { const w = C * .73; el.style.transform = `translate(${x - w / 2}px,${y - w / 2}px)`; };
+const DOTS = '<span class="dots"><i></i><i></i><i></i></span>';
 const CHECK = '<svg width="34" height="34" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18L14 25L27 10"/></svg>';
 function render() {
   if (!G) return;
@@ -480,7 +492,7 @@ function render() {
       if (drag.turning && v > .18) d = l;
       if (wraps(s.r, s.c, l)) { op = 1 - v; twin.style.opacity = v; twin.className = el.className + ' drag held'; twin.innerHTML = el.innerHTML; at(twin, x - DC[l] * N * C, y - DR[l] * N * C); }
     }
-    el.className = `p ${TEAM[p.pl % 2]}${p.locked ? ' in' : ''}${dragged ? ' drag held' : mine ? ' held' : playing && G.can.includes(i) ? ' up' : ''}${el.dataset.far ? ' far' : ''}`;
+    el.className = `p ${TEAM[p.pl % 2]}${p.locked ? ' in' : ''}${dragged ? ' drag held' : mine ? ' held' : playing && !isBot(G.turn) && G.can.includes(i) ? ' up' : ''}${el.dataset.far ? ' far' : ''}`;
     el.style.opacity = op; at(el, x, y);
     angle[i] += ((d * 90 - angle[i]) % 360 + 540) % 360 - 180;
     el.querySelector('svg').style.transform = `rotate(${angle[i]}deg)`;
@@ -494,13 +506,13 @@ function render() {
   else if (H === null && drag === null && $('trace').dataset.live) { $('trace').innerHTML = ''; delete $('trace').dataset.live; }
   board.classList.toggle('hush', paused);
   /* réglettes */
-  const top = H && H.path.at(-1), ok = !drag && !paused && (G.phase === 'place' ? !!G.ghost : playing && top && canEnd(G.pawns[H.i], top));
+  const top = H && H.path.at(-1), robot = isBot(G.turn), ok = !drag && !paused && !robot && (G.phase === 'place' ? !!G.ghost : playing && top && canEnd(G.pawns[H.i], top));
   slats.forEach((s, i) => {
     const on = !paused && (G.spin != null ? i % 2 === G.spin : G.on != null ? i % 2 === G.on : G.phase !== 'over' && slatOf(G.turn) === i);
     const me = G.spin == null && G.on == null && on, say = me && !drag && hint ? hint : G.say && (G.on != null ? on : me) ? G.say[1] : '';
     s.e.className = `slat ${TEAM[i % 2]}${on ? ' on' : ''}${me && ok ? ' ok' : ''}${say && !(me && ok) ? ' say' : ''}`;
-    const h = me && ok ? CHECK : say; if (s.h !== h) { s.m.innerHTML = h; s.h = h; }
-    s.u.hidden = !(me && playing && H && !drag);
+    const h = me && ok ? CHECK : say || (me && robot && !bot?.go && ['play', 'place'].includes(G.phase) ? DOTS : ''); if (s.h !== h) { s.m.innerHTML = h; s.h = h; }
+    s.u.hidden = !(me && playing && H && !drag && !robot);
   });
   clocks(); scores();
 }
@@ -509,7 +521,7 @@ function clocks() {
   slats.forEach((s, i) => {
     const v = G.time[i % 2], w = none ? 243 : Math.max(52, 728 * v / sum);
     s.f.style.width = w + 'px'; s.f.style.marginLeft = -w / 2 + 'px';
-    const show = !none && !paused && G.phase === 'play' && slatOf(G.turn) === i && v < 10000;
+    const show = !none && !paused && G.phase === 'play' && !isBot(G.turn) && slatOf(G.turn) === i && v < 10000;
     s.n.hidden = !show; if (show) s.n.textContent = Math.ceil(v / 1000);
   });
 }
@@ -546,6 +558,8 @@ function draw() {
   t.style.opacity = 1; t.dataset.live = 1; clearTimeout(t.timer);
   t.innerHTML = `<circle cx="${(p.c + .5) * C}" cy="${(p.r + .5) * C}" r="${C * .355}" stroke="${col}" stroke-width="3" stroke-dasharray="3 9" opacity=".75"/><path d="${lines(H.path).map(curve).join('')}" stroke="${col}" stroke-width="6" opacity=".42"/>`;
 }
+/* le trajet de l’ordinateur reste affiché jusqu’à ce que la personne prenne un pion */
+function keepTrace() { const t = $('trace'); delete t.dataset.live; clearTimeout(t.timer); }
 function fade() { const t = $('trace'); delete t.dataset.live; t.style.opacity = 0; t.timer = setTimeout(() => { if (!t.dataset.live) t.innerHTML = ''; }, 420); }
 function replay(path, team) {
   const t = $('trace'), parts = lines(path).map(curve); delete t.dataset.live; t.style.opacity = 1;
@@ -568,9 +582,9 @@ function far() { els.forEach(e => e.dataset.far = 1); setTimeout(() => els.forEa
 function card() {
   const el = $('card'), over = G && G.phase === 'over'; el.hidden = !(paused || over); $('pause').hidden = !el.hidden; if (el.hidden) return;
   el.className = over ? 'win ' : ''; el.style.cssText = over ? `--c:var(--${TEAM[G.winner]});--ct:var(--${G.winner ? 'rt' : 'b'})` : '';
-  el.innerHTML = over ? `<h2>${NAMES[G.winner]} gagnent</h2><button class="main" id="again">Revanche</button><button id="back">Changer les réglages</button>`
-    : '<h2>Pause</h2><button class="main" id="go">Reprendre</button><button id="again" data-sure>Recommencer à zéro</button><button id="back" data-sure>Changer les réglages</button><hr><button id="rules-go">Règles du jeu</button>';
-  const acts = { go: resume, again: newGame, back: toMenu, 'rules-go': openRules }, notes = { go: 7, again: 4, back: 2, 'rules-go': 5 };
+  el.innerHTML = over ? `<h2>${G.cfg.players === 1 ? ['Tu as gagné', 'L’ordinateur gagne'][G.winner] : NAMES[G.winner] + ' gagnent'}</h2><button class="main" id="again">Revanche</button><button id="back">Nouvelle partie</button>`
+    : '<h2>Pause</h2><button class="main" id="go">Reprendre</button><button id="back" data-sure>Nouvelle partie</button><hr><button id="rules-go">Règles du jeu</button>';
+  const acts = { go: resume, again: newGame, back: toMenu, 'rules-go': openRules }, notes = { go: 7, again: 7, back: 4, 'rules-go': 2 };
   for (const b of el.querySelectorAll('button')) b.onclick = () => {
     key(notes[b.id] + (b.classList.contains('sure') ? 2 : 0)); /* « Confirmer » répond deux notes plus haut */
     if ('sure' in b.dataset && !b.classList.contains('sure')) {
@@ -582,7 +596,120 @@ function card() {
 function calmDown() { for (const b of $('card').querySelectorAll('.sure')) { clearTimeout(b.timer); b.classList.remove('sure'); b.textContent = b.dataset.label; } }
 $('card').addEventListener('pointerdown', e => { if (!e.target.closest('.sure')) calmDown(); });
 $('pause').onclick = () => { if (G && !paused && ['play', 'place'].includes(G.phase)) key(4); pause(); };
-function toMenu() { token++; refuse(''); G = null; H = drag = null; paused = false; store.set('chevrons-partie', null); show('menu'); menu(); }
+function toMenu() { token++; bot = null; refuse(''); G = null; H = drag = null; paused = false; store.set('chevrons-partie', null); show('menu'); menu(); }
+
+/* ---------- L’ordinateur (mode solo) ---------- */
+const LEVELS = [['facile', 'Facile'], ['moyen', 'Moyen'], ['difficile', 'Difficile'], ['impossible', 'Impossible']];
+const isBot = pl => !!G && G.cfg.players === 1 && pl % 2 === 1;
+let bot = null;
+const IA = (() => {
+  let NX, HOME, S; const best = new Int16Array(81 * 12);
+  function load() {
+    NX = []; HOME = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { HOME.push(homeOf(r, c)); for (let d = 0; d < 4; d++) { const [a, b] = next(r, c, d); NX.push(a * N + b); } }
+    S = { p: G.pawns.map(p => ({ pl: p.pl, x: p.r * N + p.c, d: p.d, mv: p.moved, lock: p.locked })), o: new Uint8Array(N * N), pts: [...G.pts] };
+    S.p.forEach(p => S.o[p.x] = 1); G.dead.forEach(([r, c]) => S.o[r * N + c] = 1);
+  }
+  /* arrivées d’un pion avec le plus petit nombre de rebonds, sans dépasser `cap` */
+  function spots(i, cap) {
+    const p = S.p[i], o = S.o, mn = p.mv ? 1 : 2, out = [], seen = new Set(); best.fill(99); o[p.x] = 0;
+    let cur = [(p.x * 4 + p.d) * 3]; best[cur[0]] = 0;
+    for (let b = 0; cur.length && b <= cap; b++) {
+      const later = [];
+      while (cur.length) {
+        const y = cur.pop(); if (best[y] !== b) continue;
+        const k = y % 3, d = (y / 3 | 0) % 4, x = y / 12 | 0, m = NX[x * 4 + d];
+        if (!o[m]) {
+          const k2 = Math.min(2, k + 1), h = m * 4 + d, z = h * 3 + k2;
+          if (best[z] > b) { best[z] = b; cur.push(z); if (k2 >= mn && m !== p.x && !seen.has(h)) { seen.add(h); out.push({ i, x: m, d, b }); } }
+        } else for (const a of [1, 3]) { const z = (x * 4 + (d + a) % 4) * 3 + k; if (best[z] > b + 1) { best[z] = b + 1; later.push(z); } }
+      }
+      cur = later;
+    }
+    o[p.x] = 1; return out;
+  }
+  function moves(pl, cap) {
+    const mine = []; let out = 0; S.p.forEach((a, i) => { if (a.pl === pl) { if (a.mv) out++; if (!a.lock) mine.push(i); } });
+    const all = (L, c) => L.flatMap(i => spots(i, c)), fresh = mine.filter(i => !S.p[i].mv);
+    if (out < n - 1 && fresh.length) { let L = all(fresh, cap); if (!L.length) L = all(fresh, 99); if (L.length) return L; }
+    const L = all(mine, cap); return L.length ? L : all(mine, 99);
+  }
+  const goal = (pl, m) => HOME[m.x] === 1 - pl % 2;
+  /* essaie un coup, note la position avec f, puis remet tout en place */
+  function test(m, f) {
+    const p = S.p[m.i], old = { ...p }, t = p.pl % 2, g = goal(p.pl, m);
+    S.o[p.x] = 0; S.o[m.x] = 1; Object.assign(p, { x: m.x, d: m.d, mv: true, lock: g }); if (g) S.pts[t]++;
+    const v = f(g, t); S.o[m.x] = 0; S.o[old.x] = 1; Object.assign(p, old); if (g) S.pts[t]--; return v;
+  }
+  const scorers = (pl, cap) => new Set(moves(pl % 4, cap).filter(m => m.b <= cap && goal(pl, m)).map(m => m.i)).size;
+  const mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  const top = (L, f) => { let bm = L[0], bv = -Infinity; for (const m of L) { const v = test(m, f) + Math.random(); if (v > bv) { bv = v; bm = m; } } return bm; };
+  /* voit `cap` rebonds, en craint `fear` chez l’adversaire, en prévoit `plan` pour son pion suivant, et compare `k` coups */
+  const human = (cap, fear, plan, k) => pl => {
+    const L = moves(pl, cap), g = L.filter(m => goal(pl, m));
+    return top(mix(g.length ? g : L).slice(0, k), () => (fear && scorers(pl + 1, fear) ? -60 : 0) + (plan && scorers(pl + 2, plan) ? 25 : 0));
+  };
+  const LV = {
+    facile: human(2, 0, 0, 1), moyen: human(3, 1, 0, 3), difficile: human(5, 4, 2, 10),
+    impossible: pl => top(moves(pl, 30), (g, t) => {
+      if (S.pts[t] >= n) return 1e6;
+      const a = scorers(pl + 1, 30), c = scorers(pl + 2, 30), e = scorers(pl + 3, 30);
+      return (g ? 100 : 0) - (a ? (S.pts[1 - t] + 1 >= n ? 1000 : 60) + a * 4 : 0) + (c ? 25 + c * 3 : 0) - (e ? 12 : 0);
+    })
+  };
+  /* trajet du coup choisi : d’abord le moins de rebonds, puis le plus court */
+  function trail(m) {
+    const p = S.p[m.i], mn = p.mv ? 1 : 2, cost = new Map(), from = new Map(), open = new Map(), s0 = (p.x * 4 + p.d) * 3; S.o[p.x] = 0; cost.set(s0, 0); open.set(s0, 0);
+    let end = -1;
+    while (open.size) {
+      let y = -1, c = Infinity; for (const [k, v] of open) if (v < c) { c = v; y = k; } open.delete(y);
+      const k = y % 3, d = (y / 3 | 0) % 4, x = y / 12 | 0; if (x === m.x && d === m.d && k >= mn) { end = y; break; }
+      const f = NX[x * 4 + d], add = (z, w, step) => { if (c + w < (cost.get(z) ?? Infinity)) { cost.set(z, c + w); from.set(z, [y, step]); open.set(z, c + w); } };
+      if (!S.o[f]) add((f * 4 + d) * 3 + Math.min(2, k + 1), 1, d); else for (const a of [1, 3]) add((x * 4 + (d + a) % 4) * 3 + k, 1000, -1);
+    }
+    S.o[p.x] = 1; const dirs = []; for (let y = end; from.has(y); y = from.get(y)[0]) if (from.get(y)[1] >= 0) dirs.unshift(from.get(y)[1]);
+    return dirs;
+  }
+  return {
+    choose() { load(); const m = LV[G.cfg.level || 'moyen'](G.turn); return { ...m, dirs: trail(m) }; },
+    dead() {
+      const L = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (deadOK(r, c)) L.push([r, c]);
+      mix(L); if (G.cfg.level !== 'impossible') return L[0];
+      load(); let bm = L[0], bv = -Infinity;
+      for (const [r, c] of L) { const x = r * N + c; S.o[x] = 1; const v = scorers(1, 30) + scorers(3, 30) - scorers(0, 30) - scorers(2, 30); S.o[x] = 0; if (v > bv) { bv = v; bm = [r, c]; } }
+      return bm;
+    }
+  };
+})();
+/* un tour de l’ordinateur, image par image : il réfléchit, prend son pion, avance de rebond en rebond. Tout s’arrête pendant une pause */
+function robot(dt) {
+  bot = bot || { t: 0 }; bot.t += dt;
+  if (G.phase === 'place') {
+    if (!G.ghost && bot.t > 1600) { G.ghost = IA.dead(); snd.toc(0); bot.t = 0; render(); }
+    else if (G.ghost && bot.t > 550) commit();
+    return;
+  }
+  if (G.cfg.clock !== 'none') {
+    /* il rend la moitié du temps choisi, sans jamais vider sa propre réserve */
+    const due = G.cfg.t * 500, give = Math.max(0, Math.min(due - G.paid, due * dt / 1700, G.time[1] - G.cfg.t * 160));
+    G.paid += give; G.time[0] += give; G.time[1] -= give; clocks();
+  }
+  if (!bot.go) {
+    if (bot.t < 1500) return;
+    const m = IA.choose(), p = G.pawns[m.i]; bot = { t: 0, go: m.dirs, at: 0, wait: 330, ms: Math.min(170, 2800 / m.dirs.length) };
+    H = { i: m.i, path: [{ r: p.r, c: p.c, d: p.d, k: 0, b: 0 }] }; drag = { ld: -1, lean: 0 }; snd.slide(); return render();
+  }
+  if (bot.t < bot.wait) return;
+  const d = bot.go[bot.at];
+  if (d === undefined) { drag = null; return commit(); }
+  const v = (bot.t - bot.wait) / bot.ms;
+  if (v < 1) { drag.ld = d; drag.lean = v; drag.turning = d !== H.path.at(-1).d; }
+  else {
+    const rest = Math.min(bot.ms, (v - 1) * bot.ms), hit = advance(d), turn = bot.go[++bot.at] !== undefined && bot.go[bot.at] !== d;
+    drag.ld = -1; drag.lean = 0; bot.wait = bot.at === bot.go.length ? 280 : hit && turn ? 230 : 0; bot.t = bot.wait ? 0 : rest;
+  }
+  render();
+}
 
 /* ---------- Règles animées ---------- */
 const RULES = [
@@ -590,7 +717,7 @@ const RULES = [
   ['Avancer', 'Fais glisser ton pion tout droit, aussi loin que tu veux. Puis touche ta réglette pour valider.', 'À sa première sortie, un pion avance d’au moins 2\u00a0cases. Sors d’abord tous tes pions sauf un.'],
   ['Rebondir', 'Un pion te barre la route\u00a0? Tourne à gauche ou à droite, et enchaîne autant de rebonds que tu peux.', 'On ne saute jamais un pion. Si un côté est bloqué aussi, le demi-tour est permis.'],
   ['Traverser', 'Sors par un bord\u00a0: ton pion revient par le bord opposé.', 'Continue simplement à glisser ton doigt. Seule limite\u00a0: ne pas finir ton tour sur la case d’où tu es parti.'],
-  ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. À\u00a0zéro, elle marque 1\u00a0point.', 'Le tour passe alors au joueur suivant, et les chronos repartent comme au début.'],
+  ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. À\u00a0zéro, elle marque 1\u00a0point.', solo => solo ? 'Le tour passe alors, et les chronos repartent comme au début. À chaque coup, l’ordinateur te rend la moitié du temps choisi.' : 'Le tour passe alors au joueur suivant, et les chronos repartent comme au début.'],
   ['Les rounds', 'L’équipe qui perd un round place un pion mort sur une case marquée, puis commence le suivant.', 'Le pion mort reste sur le plateau jusqu’à la fin de la partie. Tout le monde peut rebondir dessus.']
 ];
 let rule = 0, swipe = null, sliding = false;
@@ -598,7 +725,7 @@ function openRules() { rule = 0; fillRule(); $('rules').hidden = false; }
 function closeRules() { $('rules').hidden = true; $('page').innerHTML = ''; swipe = null; }
 function fillRule() {
   const [title, main, more] = RULES[rule], k = G ? G.cfg.size : cfg.size, pg = $('page');
-  pg.innerHTML = `<div class="demo" aria-hidden="true"></div><div class="text"><h2>${title}</h2><p>${main.call ? main(k) : main}</p><p>${more}</p></div>`;
+  pg.innerHTML = `<div class="demo" aria-hidden="true"></div><div class="text"><h2>${title}</h2><p>${main.call ? main(k) : main}</p><p>${more.call ? more((G ? G.cfg : cfg).players === 1) : more}</p></div>`;
   pg.firstChild.append($('regle-' + (rule ? rule + 1 : '1-' + k)).content.cloneNode(true));
   const wood = board.querySelector('svg').cloneNode(true); wood.style.cssText = 'position:absolute;left:0;top:0'; pg.querySelector('[data-bois]').replaceWith(wood);
   $('dots').innerHTML = RULES.map((_, i) => i === rule ? `<i class="on"><svg width="32" height="32" viewBox="0 0 100 100" fill="none" stroke="#F7EFE0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="${ONE}"/></svg></i>` : '<i></i>').join('');
@@ -628,13 +755,13 @@ for (const t of ['pointerup', 'pointercancel']) $('rules').addEventListener(t, e
 /* ---------- Menu ---------- */
 const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function menu() {
-  const pill = (k, v, t, cls = '') => `<button class="pill ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k]) === String(v)}">${t}</button>`;
+  const solo = cfg.players === 1, pill = (k, v, t, cls = '', on = String(cfg[k]) === String(v)) => `<button class="pill ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
   const step = (k, cls, who) => `<div class="step ${cls}"><button data-step="-5" data-t="${k}" aria-label="Moins de temps${who}">−</button><span id="v-${k}">${clockText(cfg[k])}</span><button data-step="5" data-t="${k}" aria-label="Plus de temps${who}">+</button></div>`;
   const row = (t, ...ls) => `<div class="row"><b>${t}</b><div class="opts">${ls.filter(Boolean).join('')}</div></div>`;
   $('rows').innerHTML =
-    row('Joueurs', `<div>${pill('players', 2, 2)}${pill('players', 3, 3)}${pill('players', 4, 4)}</div>`, cfg.players === 3 && `<div><span class="ask">Qui joue seul ?</span>${pill('solo', 0, 'Bleu', 'b')}${pill('solo', 1, 'Rouge', 'r')}</div>`) +
+    row('Joueurs', `<div>${[1, 2, 3, 4].map(p => pill('players', p, p)).join('')}</div>`, solo && `<div>${LEVELS.map(([v, t]) => pill('level', v, t, 'lvl')).join('')}</div>`, cfg.players === 3 && `<div><span class="ask">Qui joue seul ?</span>${pill('solo', 0, 'Bleu', 'b')}${pill('solo', 1, 'Rouge', 'r')}</div>`) +
     row('Plateau', `<div>${[7, 8, 9].map(s => pill('size', s, `${s} × ${s}`)).join('')}</div>`) +
-    row('Chrono', `<div>${pill('clock', 'none', 'Sans')}${pill('clock', 'same', 'Même temps')}${pill('clock', 'team', 'Par équipe')}</div>`, cfg.clock === 'same' ? `<div class="time">${step('t', '', '')}</div>` : cfg.clock === 'team' && `<div class="time">${step('tb', 'b', ' pour les bleus')}${step('tr', 'r', ' pour les rouges')}</div>`) +
+    row('Chrono', solo ? `<div>${pill('clock', 'none', 'Sans')}${pill('clock', 'same', 'Avec', '', cfg.clock !== 'none')}</div>` : `<div>${pill('clock', 'none', 'Sans')}${pill('clock', 'same', 'Même temps')}${pill('clock', 'team', 'Par équipe')}</div>`, cfg.clock === 'same' || (solo && cfg.clock === 'team') ? `<div class="time">${step('t', '', '')}</div>` : cfg.clock === 'team' && `<div class="time">${step('tb', 'b', ' pour les bleus')}${step('tr', 'r', ' pour les rouges')}</div>`) +
     row('Rounds à gagner', `<div>${[1, 2, 3].map(s => pill('rounds', s, s)).join('')}</div>`) +
     row('Trace du trajet', `<div>${pill('trace', true, 'Oui')}${pill('trace', false, 'Non')}</div>`);
 }
@@ -653,7 +780,8 @@ $('play').onclick = () => { key(TOUCHES.play); newGame(); };
 let last = performance.now(), sec = 0;
 function tick(now) {
   const dt = Math.min(1000, now - last); last = now;
-  if (G && !paused && G.phase === 'play' && G.cfg.clock !== 'none') {
+  if (G && !paused && isBot(G.turn) && ['play', 'place'].includes(G.phase)) robot(dt);
+  else if (G && !paused && G.phase === 'play' && G.cfg.clock !== 'none') {
     const t = G.turn % 2; G.time[t] -= dt; G.time[1 - t] += dt;
     const s = Math.ceil(G.time[t] / 1000); if (s !== sec) { sec = s; if (s <= 5 && s > 0) snd.tick(); }
     if (G.time[t] <= 0) timeUp(t); else clocks();
@@ -672,7 +800,7 @@ function boot(kept) {
   menu(); const g = kept?.G || store.get('chevrons-partie');
   if (g && g.pawns && ['play', 'place'].includes(g.phase)) {
     G = g; cfg = { ...cfg, ...g.cfg }; setup(G.cfg.size); show('game'); if (G.phase === 'play') G.can = movable(G.turn);
-    if (G.phase === 'place') { G.ghost = null; G.say = [G.turn, 'Place le pion mort']; }
+    if (G.phase === 'place') { G.ghost = null; G.say = isBot(G.turn) ? null : [G.turn, 'Place le pion mort']; }
     G.seen = false; paused = true; build();
   } else show('menu');
 }

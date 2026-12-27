@@ -228,10 +228,10 @@ const TEXTS = {
     marked: 'Choisis une case marquée', elsewhere: 'Termine sur une autre case', two: 'Avance d’au moins 2 cases', other: 'Sors d’abord un autre pion', arrived: 'Ce pion est arrivé', blocked: 'Ce pion est bloqué',
     validate: 'Valider le coup', putBack: 'Remettre le pion à sa place', close: 'Fermer les règles', next: 'Règle suivante', prev: 'Règle précédente',
     rules: [
-      ['Le but', k => `Pose ${k} pions sur les cases de départ adverses.`, 'Un pion arrivé ne bouge plus, mais on peut encore rebondir dessus.'],
+      ['Le but', k => `Pose ${k} pions sur les cases de départ adverses pour gagner le round.`, 'Un pion arrivé vaut 1\u00a0point et ne bouge plus. On peut encore rebondir dessus.'],
       ['Avancer', 'Fais glisser ton pion dans le sens de sa flèche, aussi loin que tu veux. Puis touche ta réglette pour valider.', (solo, k) => `À sa première sortie, un pion avance d’au moins 2\u00a0cases. Sors ${k - 1}\u00a0pions différents avant d’en rejouer un.`],
-      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne à gauche ou à droite\u00a0: ta flèche tourne aussi. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion. Si l’un des côtés est bloqué aussi, tu peux faire demi-tour.'],
-      ['Traverser', 'Sors par un bord\u00a0: ton pion revient par le bord opposé.', 'Continue simplement à glisser ton doigt. Seule limite\u00a0: ne pas finir ton tour sur la case d’où tu es parti.'],
+      ['Rebondir', 'Un pion te barre la route\u00a0? Tourne à gauche ou à droite\u00a0: ta flèche tourne aussi. Enchaîne autant de rebonds que tu veux.', 'On ne saute jamais un pion. Si au moins un côté est bloqué aussi, tu peux faire demi-tour.'],
+      ['Traverser', 'Franchis un bord\u00a0: ton pion revient par le bord opposé.', 'Continue simplement à glisser ton doigt. Seule limite\u00a0: ne pas finir ton tour sur la case d’où tu es parti.'],
       ['Le chrono', 'Le temps que tu prends va à l’équipe adverse. À\u00a0zéro, elle marque 1\u00a0point.', solo => solo ? 'Le tour passe alors, et les chronos repartent comme au début. À chaque coup, l’ordinateur te rend la moitié du temps choisi.' : 'Le tour passe alors au joueur suivant, et les chronos repartent comme au début.'],
       ['Les rounds', 'L’équipe qui perd un round place un pion mort sur une case marquée, puis commence le suivant.', 'Le pion mort reste sur le plateau jusqu’à la fin de la partie. Tout le monde peut rebondir dessus.']
     ]
@@ -248,9 +248,9 @@ const TEXTS = {
     marked: 'Choose a marked space', elsewhere: 'You can’t end where you began', two: 'Move at least 2 spaces', other: 'Move a pawn you haven’t moved yet', arrived: 'This pawn has already scored', blocked: 'This pawn is blocked',
     validate: 'Confirm move', putBack: 'Put the pawn back', close: 'Close the rules', next: 'Next rule', prev: 'Previous rule',
     rules: [
-      ['The goal', k => `Get ${k} pawns onto your opponents’ starting spaces.`, 'A pawn that has scored stays put, but you can still bounce off it.'],
+      ['The goal', k => `Get ${k} pawns onto your opponents’ starting spaces to win the round.`, 'A pawn that has scored is worth 1\u00a0point and stays put. You can still bounce off it.'],
       ['Moving', 'Slide your pawn the way its arrow points, as far as you like. Then tap your bar to confirm.', (solo, k) => `On its first move, a pawn must go at least 2\u00a0spaces. Move ${k - 1}\u00a0different pawns before moving one again.`],
-      ['Bouncing', 'Pawn in the way? Turn left or right: your arrow turns too. Chain as many bounces as you like.', 'You can never jump over a pawn. If either side is blocked too, you may also turn back.'],
+      ['Bouncing', 'Pawn in the way? Turn left or right: your arrow turns too. Chain as many bounces as you like.', 'You can never jump over a pawn. If at least one side is blocked too, you may also turn back.'],
       ['Edges', 'Slide off one edge and your pawn reappears on the opposite side.', 'Just keep sliding your finger. But you can’t end your turn where you began it.'],
       ['The clock', 'The time you use goes to the other team. If you run out, they score 1\u00a0point.', solo => solo ? 'Play then moves on, and both clocks reset. After each computer move, you get back half the time you set.' : 'Play then passes to the next player, and both clocks reset.'],
       ['Rounds', 'The losing team places a blocker on a marked space, then starts the next round.', 'Blockers stay on the board until the game ends. Anyone can bounce off them.']

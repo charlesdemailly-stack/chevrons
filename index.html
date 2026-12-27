@@ -202,7 +202,7 @@ h1,h2{margin:0;font-weight:700}
 /* ---------- Réglages ---------- */
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-let cfg = Object.assign({ players: 4, solo: 0, size: 7, clock: 'same', t: 60, tb: 60, tr: 60, rounds: 3, trace: true }, store.get('chevrons-reglages'));
+let cfg = Object.assign({ players: 4, solo: 0, size: 7, clock: 'same', t: 30, tb: 30, tr: 30, rounds: 3, trace: true }, store.get('chevrons-reglages'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Mise à l'échelle : la scène fait 1366 × 1024, la taille de l'iPad Air 13 pouces ---------- */

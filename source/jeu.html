@@ -576,7 +576,7 @@ board.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (drag.place) return aim(toBoard(e));
   for (const ev of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) follow(toBoard(ev));
-  render();
+  render(); if (tel) tug(e);
 });
 for (const t of ['pointerup', 'pointercancel']) board.addEventListener(t, e => { if (drag && e.pointerId === drag.id) letGo(); });
 function letGo() {
@@ -585,6 +585,28 @@ function letGo() {
   if (!place && H && H.path.length === 1) H = null;
   if (!place && H) { const p = G.pawns[H.i], s = H.path.at(-1); if (!canEnd(p, s)) refuse(s.r === p.r && s.c === p.c ? tx.elsewhere : tx.two); }
   render();
+}
+/* téléphone : le doigt bute contre le bord de l’écran, mais le pion continue de glisser comme si le geste se prolongeait ; un léger recul l’arrête */
+const EDGE = 18;
+function tug(e) {
+  const me = drag; if (!me || !H) return; me.x = e.clientX; me.f = toBoard(e);
+  if (me.tug) return; me.tug = true; let was = performance.now(), held = 0, far = 0;
+  requestAnimationFrame(function step(now) {
+    if (drag !== me || !H) return; const dt = Math.min(50, Math.max(0, now - was)); was = now;
+    const right = me.x > innerWidth / 2, gap = right ? innerWidth - me.x : me.x, out = right ? 1 : 3;
+    far = gap < EDGE ? Math.min(far, gap) : EDGE;
+    if (gap < EDGE && gap < far + 6 && pushing(me, out)) {
+      held += dt; if (held > 120) { me.ax -= DC[out] * C * 3.2 * Math.min(1, .3 + (held - 120) / 400) * dt / 1000; follow(me.f); render(); }
+    } else held = 0;
+    requestAnimationFrame(step);
+  });
+}
+/* le geste va vraiment vers ce bord : le pion vient de le traverser, ou le doigt le pousse dehors */
+function pushing(me, out) {
+  const L = H.path; if (!ways(L.at(-1), H.i).includes(out)) return false;
+  if ((me.f.x - me.ax) * DC[out] / C > .15) return true;
+  for (let k = L.length - 1; k > 0 && L[k].via === out; k--) if (L[k].w) return true;
+  return false;
 }
 /* le pion glisse sur sa rainure et suit le doigt ; revenir sur ses pas défait le trajet */
 function follow(f) {

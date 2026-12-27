@@ -608,7 +608,7 @@ function fillRule() {
 /* la page suit le doigt, sort d’un côté, et la suivante entre de l’autre */
 function turnRule(by, from = 0) {
   const to = rule + by, pg = $('page'); if (sliding) return;
-  if (to >= RULES.length && !from) return closeRules();
+  if (to >= RULES.length && !from) { key(to + 2); return closeRules(); }
   const stay = to < 0 || to >= RULES.length;
   if (calm) { pg.style.transform = ''; if (!stay) { rule = to; key(rule + 2); fillRule(); } return; }
   if (stay) { pg.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); pg.style.transform = ''; return; }
@@ -619,7 +619,7 @@ function turnRule(by, from = 0) {
   };
 }
 $('help').onclick = () => { key(5); openRules(); };
-$('shut').onclick = closeRules; $('prev').onclick = () => turnRule(-1); $('next').onclick = () => turnRule(1);
+$('shut').onclick = () => { key(2); closeRules(); }; $('prev').onclick = () => turnRule(-1); $('next').onclick = () => turnRule(1);
 $('rules').addEventListener('pointerdown', e => { if (!swipe && !sliding && !e.target.closest('button')) { swipe = { id: e.pointerId, x: toBoard(e).x, d: 0 }; try { $('rules').setPointerCapture(e.pointerId); } catch {} } });
 $('rules').addEventListener('pointermove', e => { if (swipe?.id !== e.pointerId) return; const d = toBoard(e).x - swipe.x, edge = d > 0 ? !rule : rule === RULES.length - 1; swipe.d = edge ? d / 4 : d; $('page').style.transform = `translateX(${swipe.d}px)`; });
 for (const t of ['pointerup', 'pointercancel']) $('rules').addEventListener(t, e => { if (swipe?.id !== e.pointerId) return; const d = swipe.d; swipe = null; if (!d) return; if (Math.abs(d) > 90) turnRule(d < 0 ? 1 : -1, d); else { $('page').animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); $('page').style.transform = ''; } });

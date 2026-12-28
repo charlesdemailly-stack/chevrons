@@ -843,7 +843,7 @@ function openPhoto(g) {
   /* tous les buts de la partie, avec la longueur réelle de chaque morceau ; q : part déjà tracée */
   const ms = [...box.querySelectorAll('.m')]; let mi = 0;
   const goals = runs.map((r, i) => ({ team: G.goals[i].team, best: G.goals[i] === g, q: 0, parts: r.map(d => ({ p: new Path2D(d), l: ms[mi++].getTotalLength() })) })), star = goals.find(x => x.best);
-  let part = size.map(() => 0), fine = 0, bold = 15, ghost = 0; /* part tracée du plus beau coup, présence des autres, épaisseur, trajet laissé en pâle */
+  let part = size.map(() => 0), fine = 0, bold = 15, ghost = 0; /* part tracée du plus beau coup, présence des autres, épaisseur, trajet entier qui s’efface */
   function line(q, shown, color, wide, alpha) { if (shown < .004) return; pen.globalAlpha = alpha; pen.strokeStyle = color; pen.lineWidth = wide; pen.setLineDash([q.l * shown, 9999]); pen.stroke(q.p); }
   function paint() {
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 1080, 1080); pen.setTransform(1080 / 792, 0, 0, 1080 / 792, 32 * 1080 / 792, 32 * 1080 / 792); pen.lineCap = pen.lineJoin = 'round';
@@ -869,16 +869,14 @@ function openPhoto(g) {
   function play(done) {
     const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(first ? Math.max(1, 1500 / all) : 1, 4600 / all), at = []; /* la première fois, un coup court prend son temps */ let t = 0;
     for (let i = 1; i <= n; i++) { const turn = turns.includes(i); at.push([t, turn]); t += (turn ? stop : 0) + slow; }
-    /* versions ′ (montée adoucie, fin aiguë) et ″ (montée adoucie, fin grave), ‴ (montée adoucie, grave et aigu ensemble) ; ′ : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
-    const high = manner.endsWith('′'), end = all * z, lastTurn = at.findLast(x => x[1])?.[0] * z || 0; let climb = high && end - lastTurn > 270 ? 0 : 2;
+    const end = all * z;
     let k = 0, last = -1; held(true); dim(1); pic.classList.remove('defi');
     anim(end, ms => {
-      while (climb < 2 && ms >= end - 172 + climb * 86) { wood(note([5, 7][climb]), climb ? .38 : .32, .16, 0, true); climb++; }
       ms /= z; let i = at.length - 1; while (i && at[i][0] > ms) i--;
       const [t1, turn] = at[i], gone = ms - t1 - (turn ? stop : 0);
       while (last < i) { last++; if (at[last][1]) { knock(k); snd.toc(++k); if (first) tally(k); } }
       set(i + Math.max(0, Math.min(1, gone / slow)), path[i + 1].via);
-    }, () => { set(n); held(false); if (high) { wood(note(9), .48, .7, 0, true); wood(note(7), .17, .5, 0, true); wood(note(5), .15, .5, 0, true); } else if (manner.endsWith('‴')) snd.both(); else snd.goal(); dim(.16); done?.(); });
+    }, () => { set(n); held(false); if (duo) snd.both(); else snd.goal(); dim(.16); done?.(); });
   }
   const tally = k => { const e = count.querySelector('b'); e.textContent = k; e.animate({ scale: [1.18, 1] }, { duration: 160, easing: 'ease-out' }); };
   function knock(k) { const i = turns[k], d = i > 1 ? path[i - 1].via : path[0].d, e = castE[kind.indexOf(hits[k])]; e?.firstChild.animate([{ translate: '0 0' }, { translate: `${DC[d] * 6}px ${DR[d] * 6}px` }, { translate: '0 0' }], { duration: 200, easing: 'ease-out' }); }
@@ -937,20 +935,19 @@ function openPhoto(g) {
     let left = star.q * star.parts.reduce((s, q) => s + q.l, 0); part = star.parts.map(q => { const k = Math.min(1, Math.max(0, left / q.l)); left -= q.l; return k; }); paint();
     while (c < M && ms >= 250 + c * gap + draw * .72) { wood(note(M > 11 ? Math.round(c * 10 / (M - 1)) : c) / 2, .34, .16); c++; }
   }, reveal);
-  /* 1. le trait et la phrase s’épaississent ensemble ; 2. les pions touchés se posent, puis celui qui marque ; 3. tout se rembobine et la phrase fait place au compte ; 4. le coup se joue */
+  /* 1. le trait et la phrase s’épaississent ensemble ; 2. les pions touchés se posent, puis celui qui marque, à son départ ; 3. le trait s’efface et la phrase fait place au compte ; 4. le coup se joue */
   function reveal() {
     const up = [0, 2, 4, 5, 7, 9]; let r = 0; const talk = $$('.talk'), u0 = count.querySelector('u'), base = 160;
     title = document.createElement('div'); title.className = 'title'; title.textContent = tx.finest; talk.append(title);
     const drop = title.offsetHeight / 2 + 60 * .345, y0 = base - drop; title.style.transform = `translateY(${y0}px)`;
     anim(700, (ms, t) => {
-      while (r < 6 && ms >= r * 86) { wood(note(up[r]), .14 + .07 * r, r < 5 ? .14 : .4, 0, r > 2 && manner.length > 1); r++; }
+      while (r < 6 && ms >= r * 86) { wood(note(up[r]), .14 + .07 * r, r < 5 ? .14 : .4, 0, r > 2); r++; }
       fine = Math.max(0, 1 - t * 1.8); bold = t < .62 ? 7 + 17 * soft(t / .62) : 24 - 9 * soft((t - .62) / .38); paint();
       title.style.fontWeight = Math.round(t < .62 ? 200 + 650 * soft(t / .62) : 850 - 150 * soft((t - .62) / .38)); title.style.opacity = Math.min(1, t * 3.5);
     }, () => wait(120, () => {
       const pop = e => { e.style.opacity = 1; e.firstChild.animate({ scale: [.4, 1.1, 1], opacity: [0, 1, 1] }, { duration: 240, easing: 'ease-out' }); }, step = Math.min(90, 420 / castE.length); let k = 0;
       anim(castE.length * step + 60, ms => { while (k < castE.length && ms >= k * step) { pop(castE[k++]); wood(260, .16, .07); } }, () => {
-        if (manner !== 'A') { ghost = 1; set(0); pic.classList.remove('all'); pop(a); a.style.opacity = 1; snd.lay(); return wait(180, fade); }
-        pic.classList.remove('all'); a.firstChild.animate({ scale: [1.5, .86, .91] }, { duration: 260, easing: 'ease-in' }); wait(170, () => { snd.lay(); wait(320, back); });
+        ghost = 1; set(0); pic.classList.remove('all'); pop(a); a.style.opacity = 1; snd.lay(); wait(180, fade);
       });
     }));
     /* la phrase rejoint sa place définitive, mesurée sur l’écran, et le compte entre à côté d’elle */
@@ -962,15 +959,11 @@ function openPhoto(g) {
         const w = Math.max(0, (t - .55) / .45); b.style.opacity = s.style.opacity = w; b.style.scale = .7 + .3 * soft(w);
       };
     }
-    const go = () => play(() => { ghost = 0; paint(); wait(900, () => { first = false; count.classList.add('done'); }); });
-    function back() {
-      const move = hand(), all = Math.min(1050, 850 + turns.length * 20); let m = turns.length; held(true);
-      anim(all, (ms, t) => { const v = spot(full * (1 - soft(t))); while (m && turns[m - 1] - 1 >= v) { wood(bounce(m), .26, .1); m--; } set(v); move(t); }, () => { tidy(); wait(280, go); });
-    }
-    /* sans rembobinage : le pion est déjà à son départ, le trait pâlit (B : entièrement ; C : il en reste une trace, que le pion recolore) */
+    const go = () => play(() => wait(900, () => { first = false; count.classList.add('done'); }));
+    /* le pion est déjà à son départ : le trait s’efface, puis le coup se joue */
     function fade() {
-      const move = hand(), end = manner[0] === 'B' ? 0 : .2;
-      let said = false; anim(500, (ms, t) => { ghost = 1 + (end - 1) * soft(t); paint(); move(t); if (!said && t > .5) { said = true; wood(note(0) / 2, .2, .12); } }, () => { tidy(); held(true); snd.back(); wait(180, go); });
+      const move = hand();
+      let said = false; anim(500, (ms, t) => { ghost = 1 - soft(t); paint(); move(t); if (!said && t > .5) { said = true; wood(note(0) / 2, .2, .12); } }, () => { ghost = 0; tidy(); held(true); snd.back(); wait(180, go); });
     }
   }
 }
@@ -1214,7 +1207,7 @@ addEventListener('pointerdown', awake, { once: true });
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 /* page d’essai (adresse suivie de ?essai) : l’arrivée du plus beau coup, à revoir à volonté ; rien n’est enregistré */
-let essai = null, manner = 'A';
+let essai = null, duo = true; /* duo : à l’arrivée, le grave d’un but et l’aigu de la montée sonnent ensemble */
 function tryout(many, tries = 0) {
   store.set = () => {}; token++; cfg = { ...cfg, players: 4, clock: 'none', size: many ? 9 : 7, rounds: 1, trace: true }; setup(cfg.size); let win = 0; const goals = [];
   for (let k = many ? 3 : 1; k--;) {
@@ -1234,9 +1227,9 @@ function tryout(many, tries = 0) {
   essai = () => {
     $('again').textContent = 'Revoir l’arrivée'; $('back').textContent = many ? 'Avec peu de coups' : 'Avec beaucoup de coups';
     $('again').onclick = () => { key(7); G.shown = false; openPhoto(bestGoal()); }; $('back').onclick = () => { key(4); tryout(!many); };
-    /* trois versions à comparer sur le même coup */
-    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:4px;align-items:center">' + ['A', 'B', 'B′', 'B″', 'B‴', 'C', 'C′', 'C″'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:35px;height:44px;border-radius:18px;font-size:16px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
-    for (const e of top.querySelectorAll('a')) e.onclick = () => { manner = e.dataset.m; key(2); G.shown = false; card(); };
+    /* deux fins à comparer sur le même coup ; ‴ est celle du jeu */
+    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:10px;align-items:center">' + ['B″', 'B‴'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:58px;height:44px;border-radius:22px;font-size:20px;line-height:1;letter-spacing:0;cursor:pointer;${(v === 'B‴') === duo ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
+    for (const e of top.querySelectorAll('a')) e.onclick = () => { duo = e.dataset.m === 'B‴'; key(2); G.shown = false; card(); };
   };
   show('game'); build(); if (!photo) card();
 }

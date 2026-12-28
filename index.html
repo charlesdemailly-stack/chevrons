@@ -430,6 +430,8 @@ const bounce = i => { const k = i % 16; return note(k > 8 ? 16 - k : k); };
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], note = i => 392 * 2 ** (SCALE[Math.min(i, 10)] / 12);
 const snd = {
   slide: () => wood(180, .05, .03), toc: b => wood(bounce(b), .5, .14), lay: () => wood(260, .4, .1), back: () => wood(200, .25, .08),
+  /* le poids d’un but et l’éclat du sommet, en même temps */
+  both: () => { wood(98, .62, .45); wood(note(9), .29, .75, 0, true); [0, 2, 4].forEach((s, i) => wood(note(s) / 2, .3, .5, .12 + i * .09)); },
   goal: () => { wood(98, .9, .4); [0, 2, 4].forEach((s, i) => wood(note(s) / 2, .35, .5, .12 + i * .09)); },
   late: () => { wood(130, .7, .25); wood(98, .7, .4, .2); }, tick: () => click(),
   win: () => [0, 2, 3, 5, 7, 8, 10].forEach((s, i) => wood(note(s), .4, .45, i * .09))
@@ -867,7 +869,7 @@ function openPhoto(g) {
   function play(done) {
     const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(first ? Math.max(1, 1500 / all) : 1, 4600 / all), at = []; /* la première fois, un coup court prend son temps */ let t = 0;
     for (let i = 1; i <= n; i++) { const turn = turns.includes(i); at.push([t, turn]); t += (turn ? stop : 0) + slow; }
-    /* versions ′ (montée adoucie, fin aiguë) et ″ (montée adoucie, fin grave) ; ′ : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
+    /* versions ′ (montée adoucie, fin aiguë) et ″ (montée adoucie, fin grave), ‴ (montée adoucie, grave et aigu ensemble) ; ′ : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
     const high = manner.endsWith('′'), end = all * z, lastTurn = at.findLast(x => x[1])?.[0] * z || 0; let climb = high && end - lastTurn > 270 ? 0 : 2;
     let k = 0, last = -1; held(true); dim(1); pic.classList.remove('defi');
     anim(end, ms => {
@@ -876,7 +878,7 @@ function openPhoto(g) {
       const [t1, turn] = at[i], gone = ms - t1 - (turn ? stop : 0);
       while (last < i) { last++; if (at[last][1]) { knock(k); snd.toc(++k); if (first) tally(k); } }
       set(i + Math.max(0, Math.min(1, gone / slow)), path[i + 1].via);
-    }, () => { set(n); held(false); if (high) { wood(note(9), .48, .7, 0, true); wood(note(7), .17, .5, 0, true); wood(note(5), .15, .5, 0, true); } else snd.goal(); dim(.16); done?.(); });
+    }, () => { set(n); held(false); if (high) { wood(note(9), .48, .7, 0, true); wood(note(7), .17, .5, 0, true); wood(note(5), .15, .5, 0, true); } else if (manner.endsWith('‴')) snd.both(); else snd.goal(); dim(.16); done?.(); });
   }
   const tally = k => { const e = count.querySelector('b'); e.textContent = k; e.animate({ scale: [1.18, 1] }, { duration: 160, easing: 'ease-out' }); };
   function knock(k) { const i = turns[k], d = i > 1 ? path[i - 1].via : path[0].d, e = castE[kind.indexOf(hits[k])]; e?.firstChild.animate([{ translate: '0 0' }, { translate: `${DC[d] * 6}px ${DR[d] * 6}px` }, { translate: '0 0' }], { duration: 200, easing: 'ease-out' }); }
@@ -1233,7 +1235,7 @@ function tryout(many, tries = 0) {
     $('again').textContent = 'Revoir l’arrivée'; $('back').textContent = many ? 'Avec peu de coups' : 'Avec beaucoup de coups';
     $('again').onclick = () => { key(7); G.shown = false; openPhoto(bestGoal()); }; $('back').onclick = () => { key(4); tryout(!many); };
     /* trois versions à comparer sur le même coup */
-    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:5px;align-items:center">' + ['A', 'B', 'B′', 'B″', 'C', 'C′', 'C″'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:39px;height:44px;border-radius:20px;font-size:18px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
+    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:4px;align-items:center">' + ['A', 'B', 'B′', 'B″', 'B‴', 'C', 'C′', 'C″'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:35px;height:44px;border-radius:18px;font-size:16px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
     for (const e of top.querySelectorAll('a')) e.onclick = () => { manner = e.dataset.m; key(2); G.shown = false; card(); };
   };
   show('game'); build(); if (!photo) card();

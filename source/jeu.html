@@ -862,13 +862,16 @@ function openPhoto(g) {
   function play(done) {
     const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(first ? Math.max(1, 1500 / all) : 1, 4600 / all), at = []; /* la première fois, un coup court prend son temps */ let t = 0;
     for (let i = 1; i <= n; i++) { const turn = turns.includes(i); at.push([t, turn]); t += (turn ? stop : 0) + slow; }
+    /* version D : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
+    const high = manner === 'D', end = all * z, lastTurn = at.findLast(x => x[1])?.[0] * z || 0; let climb = high && end - lastTurn > 270 ? 0 : 2;
     let k = 0, last = -1; held(true); dim(1); pic.classList.remove('defi');
-    anim(all * z, ms => {
+    anim(end, ms => {
+      while (climb < 2 && ms >= end - 172 + climb * 86) { wood(note([5, 7][climb]), climb ? .42 : .35, .14); climb++; }
       ms /= z; let i = at.length - 1; while (i && at[i][0] > ms) i--;
       const [t1, turn] = at[i], gone = ms - t1 - (turn ? stop : 0);
       while (last < i) { last++; if (at[last][1]) { knock(k); snd.toc(++k); if (first) tally(k); } }
       set(i + Math.max(0, Math.min(1, gone / slow)), path[i + 1].via);
-    }, () => { set(n); held(false); snd.goal(); dim(.16); done?.(); });
+    }, () => { set(n); held(false); if (high) { wood(note(9), .55, .6); wood(note(7), .2, .45); wood(note(5), .16, .4); } else snd.goal(); dim(.16); done?.(); });
   }
   const tally = k => { const e = count.querySelector('b'); e.textContent = k; e.animate({ scale: [1.18, 1] }, { duration: 160, easing: 'ease-out' }); };
   function knock(k) { const i = turns[k], d = i > 1 ? path[i - 1].via : path[0].d, e = castE[kind.indexOf(hits[k])]; e?.firstChild.animate([{ translate: '0 0' }, { translate: `${DC[d] * 6}px ${DR[d] * 6}px` }, { translate: '0 0' }], { duration: 200, easing: 'ease-out' }); }
@@ -959,7 +962,7 @@ function openPhoto(g) {
     }
     /* sans rembobinage : le pion est déjà à son départ, le trait pâlit (B : entièrement ; C : il en reste une trace, que le pion recolore) */
     function fade() {
-      const move = hand(), end = manner === 'C' ? .2 : 0;
+      const move = hand(), end = manner === 'B' ? 0 : .2;
       let said = false; anim(500, (ms, t) => { ghost = 1 + (end - 1) * soft(t); paint(); move(t); if (!said && t > .5) { said = true; wood(note(0) / 2, .2, .12); } }, () => { tidy(); held(true); snd.back(); wait(180, go); });
     }
   }
@@ -1225,7 +1228,7 @@ function tryout(many, tries = 0) {
     $('again').textContent = 'Revoir l’arrivée'; $('back').textContent = many ? 'Avec peu de coups' : 'Avec beaucoup de coups';
     $('again').onclick = () => { key(7); G.shown = false; openPhoto(bestGoal()); }; $('back').onclick = () => { key(4); tryout(!many); };
     /* trois versions à comparer sur le même coup */
-    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:12px;align-items:center">' + ['A', 'B', 'C'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:52px;height:44px;border-radius:22px;font-size:20px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
+    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:12px;align-items:center">' + ['A', 'B', 'C', 'D'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:52px;height:44px;border-radius:22px;font-size:20px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
     for (const e of top.querySelectorAll('a')) e.onclick = () => { manner = e.dataset.m; key(2); G.shown = false; card(); };
   };
   show('game'); build(); if (!photo) card();

@@ -863,7 +863,7 @@ function openPhoto(g) {
   function play(done) {
     const slow = 85, stop = 130, all = n * slow + turns.length * stop, z = Math.min(first ? Math.max(1, 1500 / all) : 1, 4600 / all), at = []; /* la première fois, un coup court prend son temps */ let t = 0;
     for (let i = 1; i <= n; i++) { const turn = turns.includes(i); at.push([t, turn]); t += (turn ? stop : 0) + slow; }
-    /* versions ′ : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
+    /* versions ′ (montée adoucie, fin aiguë) et ″ (montée adoucie, fin grave) ; ′ : le coup finit sur les trois dernières notes de la montée, la plus aiguë tombant pile à l’arrivée */
     const high = manner.endsWith('′'), end = all * z, lastTurn = at.findLast(x => x[1])?.[0] * z || 0; let climb = high && end - lastTurn > 270 ? 0 : 2;
     let k = 0, last = -1; held(true); dim(1); pic.classList.remove('defi');
     anim(end, ms => {
@@ -937,7 +937,7 @@ function openPhoto(g) {
     title = document.createElement('div'); title.className = 'title'; title.textContent = tx.finest; talk.append(title);
     const drop = title.offsetHeight / 2 + 60 * .345, y0 = base - drop; title.style.transform = `translateY(${y0}px)`;
     anim(700, (ms, t) => {
-      while (r < 6 && ms >= r * 86) { wood(note(up[r]), .14 + .07 * r, r < 5 ? .14 : .4, 0, r > 2 && manner.endsWith('′')); r++; }
+      while (r < 6 && ms >= r * 86) { wood(note(up[r]), .14 + .07 * r, r < 5 ? .14 : .4, 0, r > 2 && manner.length > 1); r++; }
       fine = Math.max(0, 1 - t * 1.8); bold = t < .62 ? 7 + 17 * soft(t / .62) : 24 - 9 * soft((t - .62) / .38); paint();
       title.style.fontWeight = Math.round(t < .62 ? 200 + 650 * soft(t / .62) : 850 - 150 * soft((t - .62) / .38)); title.style.opacity = Math.min(1, t * 3.5);
     }, () => wait(120, () => {
@@ -1229,7 +1229,7 @@ function tryout(many, tries = 0) {
     $('again').textContent = 'Revoir l’arrivée'; $('back').textContent = many ? 'Avec peu de coups' : 'Avec beaucoup de coups';
     $('again').onclick = () => { key(7); G.shown = false; openPhoto(bestGoal()); }; $('back').onclick = () => { key(4); tryout(!many); };
     /* trois versions à comparer sur le même coup */
-    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:8px;align-items:center">' + ['A', 'B', 'B′', 'C', 'C′'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:52px;height:44px;border-radius:22px;font-size:20px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
+    const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:5px;align-items:center">' + ['A', 'B', 'B′', 'B″', 'C', 'C′', 'C″'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:39px;height:44px;border-radius:20px;font-size:18px;line-height:1;letter-spacing:0;cursor:pointer;${v === manner ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
     for (const e of top.querySelectorAll('a')) e.onclick = () => { manner = e.dataset.m; key(2); G.shown = false; card(); };
   };
   show('game'); build(); if (!photo) card();

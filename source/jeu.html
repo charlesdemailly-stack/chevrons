@@ -1150,7 +1150,7 @@ const bits = () => new Map([...$('rows').querySelectorAll('.pill,.step,.ask')].m
 const spot = e => { let x = 0, y = 0; for (; e && e.id !== 'menu'; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
 function remenu(b) {
   if (calm) return menu();
-  const out = 'cubic-bezier(.2,.8,.3,1)', shut = 'inset(0 50% round 32px)', open = 'inset(0 0 round 32px)', soft = 'cubic-bezier(.45,0,.4,1)', each = e => e.matches('.step') ? [...e.children] : [e], mid = e => spot(e)[0] + e.offsetWidth / 2;
+  const shut = 'inset(0 50% round 32px)', open = 'inset(0 0 round 32px)', soft = 'cubic-bezier(.45,0,.4,1)', each = e => e.matches('.step') ? [...e.children] : [e], mid = e => spot(e)[0] + e.offsetWidth / 2;
   for (const g of $('rows').querySelectorAll('.gone')) g.remove();
   const x0 = mid(b), rows = () => [...$('rows').children], old = bits(), tops = rows().map(r => [spot(r)[1], spot(r.firstChild)[1]]);
   const place = new Map([...old].map(([k, e]) => { const r = e.closest('.row'), a = spot(e), c = spot(r); return [k, [rows().indexOf(r), a[0] - c[0], a[1] - c[1], e.offsetWidth, e.offsetHeight]]; }));
@@ -1161,13 +1161,13 @@ function remenu(b) {
     for (const x of each(e)) { const o = { duration: 240, easing: soft, fill: 'forwards' }; x.querySelector('.w').animate({ transform: ['scale(1)', 'scale(.8)'] }, o); x.animate({ clipPath: [open, shut] }, o).onfinish = () => e.remove(); }
   }
   fresh.sort((a, c) => Math.abs(mid(a) - x0) - Math.abs(mid(c) - x0)).forEach(e => {
-    const r = rows().indexOf(e.closest('.row')), i = turn[r] = (turn[r] ?? -1) + 1, o = { duration: 300, delay: (busy.has(r) ? 200 : 70) + i * 30, easing: soft, fill: 'backwards' };
+    const r = rows().indexOf(e.closest('.row')), i = turn[r] = (turn[r] ?? -1) + 1, o = { duration: 300, delay: (busy.has(r) ? 200 : 180) + i * 20, easing: soft, fill: 'backwards' };
     for (const x of each(e)) { x.animate({ clipPath: [shut, open] }, o); x.querySelector('.w').animate({ transform: ['scale(.8)', 'scale(1)'] }, o); }
   });
-  /* les rangées glissent jusqu’à leur nouvelle place ; quand le menu rétrécit, elles attendent que les choix soient refermés */
-  const tall = L => L.at(-1)[0] - L[0][0], wait = gone.length && tall(after) < tall(tops) - 1 ? 240 : 0;
+  /* les rangées glissent jusqu’à leur nouvelle place ; quand le menu rétrécit, elles attendent que les choix soient presque refermés */
+  const tall = L => L.at(-1)[0] - L[0][0], wait = gone.length && tall(after) < tall(tops) - 1 ? 160 : 0;
   rows().forEach((r, i) => {
-    const d = tops[i][0] - after[i][0], l = tops[i][1] - after[i][1] - d, o = { duration: 240, delay: wait, easing: out, fill: 'backwards' };
+    const d = tops[i][0] - after[i][0], l = tops[i][1] - after[i][1] - d, o = { duration: 320, delay: wait, easing: soft, fill: 'backwards' }; /* même allure que les choix */
     if (d) r.animate({ transform: [`translateY(${d}px)`, 'none'] }, o); if (l) r.firstChild.animate({ transform: [`translateY(${l}px)`, 'none'] }, o);
   });
 }

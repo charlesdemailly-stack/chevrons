@@ -57,7 +57,7 @@ h1,h2{margin:0;font-weight:700}
 .pill[aria-pressed=true]{background:var(--ink);color:#fff}
 .pill.b[aria-pressed=true]{background:var(--b)}.pill.r[aria-pressed=true]{background:var(--r)}
 .pill.lvl{padding:0 19px}
-.row .ask{width:188px;font-size:22px}
+.row .ask{width:188px;font-size:22px}.row .w{display:block;font-style:normal}
 .opts .time{gap:24px}.step{display:flex;gap:8px}
 .row{position:relative}.row .gone{position:absolute;margin:0;white-space:nowrap;pointer-events:none}
 .step button{width:64px;height:64px;border-radius:32px;background:#fff;font-size:32px;box-shadow:0 3px 8px rgba(29,37,35,.14);touch-action:none}
@@ -1138,37 +1138,38 @@ for (const t of ['pointerup', 'pointercancel']) $('rules').addEventListener(t, e
 /* ---------- Menu ---------- */
 const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function menu() {
-  const solo = cfg.players === 1, pill = (k, v, t, cls = '', on = String(cfg[k]) === String(v)) => `<button class="pill ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
-  const step = (k, cls, w) => `<div class="step ${cls}"><button data-step="-5" data-t="${k}" aria-label="${tx.less[w]}">−</button><span id="v-${k}">${clockText(cfg[k])}</span><button data-step="5" data-t="${k}" aria-label="${tx.more[w]}">+</button></div>`;
+  const solo = cfg.players === 1, pill = (k, v, t, cls = '', on = String(cfg[k]) === String(v)) => `<button class="pill ${cls}" data-k="${k}" data-v="${v}" aria-pressed="${on}"><i class="w">${t}</i></button>`;
+  const step = (k, cls, w) => `<div class="step ${cls}"><button data-step="-5" data-t="${k}" aria-label="${tx.less[w]}"><i class="w">−</i></button><span><i class="w" id="v-${k}">${clockText(cfg[k])}</i></span><button data-step="5" data-t="${k}" aria-label="${tx.more[w]}"><i class="w">+</i></button></div>`;
   const row = (t, ...ls) => `<div class="row"><b>${t}</b><div class="opts">${ls.filter(Boolean).join('')}</div></div>`;
   $('rows').innerHTML =
-    row(tx.players, `<div>${[1, 2, 3, 4].map(p => pill('players', p, p)).join('')}</div>`, solo && `<div>${LEVELS.map(v => pill('level', v, tx.levels[v], 'lvl')).join('')}</div>`, cfg.players === 3 && `<div><span class="ask">${tx.alone}</span>${pill('solo', 0, tx.blue, 'b')}${pill('solo', 1, tx.red, 'r')}</div>`) +
+    row(tx.players, `<div>${[1, 2, 3, 4].map(p => pill('players', p, p)).join('')}</div>`, solo && `<div>${LEVELS.map(v => pill('level', v, tx.levels[v], 'lvl')).join('')}</div>`, cfg.players === 3 && `<div><span class="ask"><i class="w">${tx.alone}</i></span>${pill('solo', 0, tx.blue, 'b')}${pill('solo', 1, tx.red, 'r')}</div>`) +
     row(tx.board, `<div>${[7, 8, 9].map(s => pill('size', s, `${s} × ${s}`)).join('')}</div>`) +
     row(tx.clock, solo ? `<div>${pill('clock', 'none', tx.off)}${pill('clock', 'same', tx.on, '', cfg.clock !== 'none')}</div>` : `<div>${pill('clock', 'none', tx.off)}${pill('clock', 'same', tx.same)}${pill('clock', 'team', tx.perTeam)}</div>`, cfg.clock === 'same' || (solo && cfg.clock === 'team') ? `<div class="time">${step('t', '', 0)}</div>` : cfg.clock === 'team' && `<div class="time">${step('tb', 'b', 1)}${step('tr', 'r', 2)}</div>`) +
     row(tx.toWin, `<div>${[1, 2, 3].map(s => pill('rounds', s, s)).join('')}</div>`) +
     row(tx.path, `<div>${pill('trace', true, tx.yes)}${pill('trace', false, tx.no)}</div>`);
 }
+/* un choix s’ouvre depuis son centre comme un rideau, et son mot grandit avec lui ; il se referme de la même façon */
 /* redessine le menu après un choix ; `b` est le bouton touché */
 const bits = () => new Map([...$('rows').querySelectorAll('.pill,.step,.ask')].map(e => [[e.dataset.k, e.dataset.v, e.querySelector('[data-t]')?.dataset.t || e.textContent].join(), e]));
 const spot = e => { let x = 0, y = 0; for (; e && e.id !== 'menu'; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
 function remenu(b) {
   if (calm) return menu();
-  const out = 'cubic-bezier(.2,.8,.3,1)', shut = 'inset(0 50% round 32px)', open = 'inset(0 0 round 32px)', each = e => e.matches('.step') ? [...e.children] : [e], mid = e => spot(e)[0] + e.offsetWidth / 2;
+  const out = 'cubic-bezier(.2,.8,.3,1)', shut = 'inset(0 50% round 32px)', open = 'inset(0 0 round 32px)', soft = 'cubic-bezier(.45,0,.4,1)', each = e => e.matches('.step') ? [...e.children] : [e], mid = e => spot(e)[0] + e.offsetWidth / 2;
   for (const g of $('rows').querySelectorAll('.gone')) g.remove();
   const x0 = mid(b), rows = () => [...$('rows').children], old = bits(), tops = rows().map(r => [spot(r)[1], spot(r.firstChild)[1]]);
   const place = new Map([...old].map(([k, e]) => { const r = e.closest('.row'), a = spot(e), c = spot(r); return [k, [rows().indexOf(r), a[0] - c[0], a[1] - c[1], e.offsetWidth, e.offsetHeight]]; }));
   menu(); const now = bits(), fresh = [...now].filter(([k]) => !old.has(k)).map(f => f[1]), gone = [...old].filter(([k]) => !now.has(k)), after = rows().map(r => [spot(r)[1], spot(r.firstChild)[1]]);
+  const busy = new Set(), turn = {}; /* les rangées où un choix se referme : le suivant attend son tour */
   for (const [k, e] of gone) {
-    const [i, l, t, w, h] = place.get(k); e.classList.add('gone'); e.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`; rows()[i].append(e);
-    for (const x of each(e)) x.animate(e.matches('.ask') ? { opacity: [1, 0] } : { clipPath: [open, shut] }, { duration: 140, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).onfinish = () => e.remove();
+    const [i, l, t, w, h] = place.get(k); busy.add(i); e.classList.add('gone'); e.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px`; rows()[i].append(e);
+    for (const x of each(e)) { const o = { duration: 240, easing: soft, fill: 'forwards' }; x.querySelector('.w').animate({ transform: ['scale(1)', 'scale(.8)'] }, o); x.animate({ clipPath: [open, shut] }, o).onfinish = () => e.remove(); }
   }
-  fresh.sort((a, c) => Math.abs(mid(a) - x0) - Math.abs(mid(c) - x0)).forEach((e, i) => {
-    const o = { duration: 220, delay: (gone.length ? 100 : 60) + i * 30, easing: out, fill: 'backwards' };
-    if (e.matches('.ask')) return e.animate({ opacity: [0, 1] }, o);
-    for (const x of each(e)) x.animate({ clipPath: [shut, open] }, o); if (e.matches('.pill')) e.animate({ color: ['transparent', getComputedStyle(e).color] }, { ...o, duration: 130, delay: o.delay + 70 });
+  fresh.sort((a, c) => Math.abs(mid(a) - x0) - Math.abs(mid(c) - x0)).forEach(e => {
+    const r = rows().indexOf(e.closest('.row')), i = turn[r] = (turn[r] ?? -1) + 1, o = { duration: 300, delay: (busy.has(r) ? 200 : 70) + i * 30, easing: soft, fill: 'backwards' };
+    for (const x of each(e)) { x.animate({ clipPath: [shut, open] }, o); x.querySelector('.w').animate({ transform: ['scale(.8)', 'scale(1)'] }, o); }
   });
-  /* les rangées glissent jusqu’à leur nouvelle place ; celles qui remontent attendent que les choix soient refermés */
-  const wait = gone.length && tops.some((t, i) => t[0] > after[i][0]) ? 140 : 0;
+  /* les rangées glissent jusqu’à leur nouvelle place ; quand le menu rétrécit, elles attendent que les choix soient refermés */
+  const tall = L => L.at(-1)[0] - L[0][0], wait = gone.length && tall(after) < tall(tops) - 1 ? 240 : 0;
   rows().forEach((r, i) => {
     const d = tops[i][0] - after[i][0], l = tops[i][1] - after[i][1] - d, o = { duration: 240, delay: wait, easing: out, fill: 'backwards' };
     if (d) r.animate({ transform: [`translateY(${d}px)`, 'none'] }, o); if (l) r.firstChild.animate({ transform: [`translateY(${l}px)`, 'none'] }, o);

@@ -1207,7 +1207,7 @@ addEventListener('pointerdown', awake, { once: true });
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 /* page d’essai (adresse suivie de ?essai) : l’arrivée du plus beau coup, à revoir à volonté ; rien n’est enregistré */
-let essai = null, duo = true; /* duo : à l’arrivée, le grave d’un but et l’aigu de la montée sonnent ensemble */
+let essai = null, duo = false; /* duo : à l’arrivée, le grave d’un but et l’aigu de la montée sonnent ensemble */
 function tryout(many, tries = 0) {
   store.set = () => {}; token++; cfg = { ...cfg, players: 4, clock: 'none', size: many ? 9 : 7, rounds: 1, trace: true }; setup(cfg.size); let win = 0; const goals = [];
   for (let k = many ? 3 : 1; k--;) {
@@ -1227,7 +1227,7 @@ function tryout(many, tries = 0) {
   essai = () => {
     $('again').textContent = 'Revoir l’arrivée'; $('back').textContent = many ? 'Avec peu de coups' : 'Avec beaucoup de coups';
     $('again').onclick = () => { key(7); G.shown = false; openPhoto(bestGoal()); }; $('back').onclick = () => { key(4); tryout(!many); };
-    /* deux fins à comparer sur le même coup ; ‴ est celle du jeu */
+    /* deux fins à comparer sur le même coup ; ″ est celle du jeu */
     const top = $('card').querySelector('h2'); top.innerHTML = '<span style="display:flex;gap:10px;align-items:center">' + ['B″', 'B‴'].map(v => `<a data-m="${v}" style="display:grid;place-items:center;width:58px;height:44px;border-radius:22px;font-size:20px;line-height:1;letter-spacing:0;cursor:pointer;${(v === 'B‴') === duo ? 'background:#fff;color:#1F2725' : 'background:rgba(255,255,255,.2);color:#fff'}">${v}</a>`).join('') + '</span>';
     for (const e of top.querySelectorAll('a')) e.onclick = () => { duo = e.dataset.m === 'B‴'; key(2); G.shown = false; card(); };
   };

@@ -561,29 +561,52 @@ function save() { if (G) store.set('chevrons-partie', { ...G, can: [] }); }
 
 /* ---------- Le doigt ---------- */
 const board = $('board');
-board.addEventListener('pointerdown', e => {
-  if (paused || drag || !G || isBot(G.turn)) return;
-  const f = toBoard(e); refuse('');
+function touch(e) {
+  if (paused || !G || isBot(G.turn)) return;
+  const f = toBoard(e);
+  /* une main est déjà posée sur un pion sans bouger : le premier doigt qui bouge l’emporte */
+  if (drag) { if (still()) { const i = pick(f); if (i >= 0) { rival = { id: e.pointerId, f, i }; hold(e); } } return; }
+  refuse('');
   if (G.phase === 'place') { drag = { id: e.pointerId, place: true }; hold(e); return aim(f); }
   if (G.phase !== 'play') return;
-  let best = -1, bd = C * .72;
-  for (const i of G.can) {
-    const s = H && H.i === i ? H.path.at(-1) : G.pawns[i], d = Math.hypot(f.x - (s.c + .5) * C, f.y - (s.r + .5) * C);
-    if (d < bd) { bd = d; best = i; }
-  }
-  if (best < 0) return whyNot(f);
-  hushSignal();
+  const best = pick(f);
+  if (best < 0) return whyNot(f, e);
+  hold(e); grab(e.pointerId, f, best);
+}
+board.addEventListener('pointerdown', touch);
+/* un doigt posé juste à côté du plateau attrape aussi le pion du bord */
+$('game').addEventListener('pointerdown', e => { if (!board.contains(e.target) && !e.target.closest('button') && !paused && !drag && G?.phase === 'play' && !isBot(G.turn) && pick(toBoard(e)) >= 0) touch(e); });
+let rival = null;
+/* le pion jouable le plus proche du doigt, à presque une case ; un coup déjà préparé ne se perd pas pour un doigt approximatif */
+function pick(f) {
+  let best = -1, bd = Infinity;
+  G.pawns.forEach((p, i) => {
+    const s = H && H.i === i ? H.path.at(-1) : p, d = Math.hypot(f.x - (s.c + .5) * C, f.y - (s.r + .5) * C) / C, ok = G.can.includes(i);
+    if (d < bd && d < (!ok ? .5 : H && H.i !== i && H.path.length > 1 ? .72 : .95)) { bd = d; best = ok ? i : -1; }
+  });
+  return best;
+}
+function grab(id, f, best) {
+  hushSignal(); rival = null;
   if (!H || H.i !== best) { const p = G.pawns[best]; H = { i: best, path: [{ r: p.r, c: p.c, d: p.d, k: 0, b: 0 }] }; }
-  drag = { id: e.pointerId, ax: f.x, ay: f.y, lean: 0, ld: 0 }; hold(e); snd.slide(); render();
-});
+  drag = { id, ax: f.x, ay: f.y, lean: 0, ld: 0, k: H.path.length }; snd.slide(); render();
+}
+/* le pion est tenu mais n’a pas encore bougé */
+const still = () => drag && !drag.place && H && H.path.length === drag.k && drag.lean < .15;
 function hold(e) { try { board.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); }
 board.addEventListener('pointermove', e => {
+  if (rival && e.pointerId === rival.id && drag) {
+    const f = toBoard(e); if (!still()) rival = null; else if (Math.hypot(f.x - rival.f.x, f.y - rival.f.y) > C * .15) grab(rival.id, rival.f, rival.i);
+  }
   if (!drag || e.pointerId !== drag.id) return;
   if (drag.place) return aim(toBoard(e));
   for (const ev of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) follow(toBoard(ev));
   render(); if (tel) tug(e);
 });
-for (const t of ['pointerup', 'pointercancel']) board.addEventListener(t, e => { if (drag && e.pointerId === drag.id) letGo(); });
+for (const t of ['pointerup', 'pointercancel']) board.addEventListener(t, e => {
+  if (rival && e.pointerId === rival.id) rival = null;
+  if (drag && e.pointerId === drag.id) { const r = still() && rival; letGo(); if (r) grab(r.id, r.f, r.i); }
+});
 function letGo() {
   const { place, bad } = drag; drag = null;
   if (place && bad && !G.ghost) refuse(tx.marked);
@@ -648,21 +671,42 @@ function aim(f) {
 /* dit pourquoi un coup est refusé, dans la réglette du joueur, une fois le doigt levé */
 function refuse(text, ms = 2600) { clearTimeout(hintTimer); hint = text; if (text) hintTimer = setTimeout(() => { hint = ''; render(); }, ms); }
 function nudge() { const e = $('game'); e.classList.remove('sig', 'nudge'); void e.offsetWidth; e.classList.add('nudge'); } /* remplace le signal du tour : onde tout de suite, puis halo tardif */
-function whyNot(f) {
+/* toucher un pion dont ce n’est pas le tour : l’onde repart et montre à qui c’est de jouer (une main simplement posée ne la lance pas) */
+let stray = null, called = 0;
+function recall() { G.told = [0, 1, 2, 3]; refuse(''); key(4); signal(); if (H) $('game').classList.add('once'); render(); }
+function strayed(e) {
+  if (!stray || e.pointerId !== stray.id) return;
+  const far = Math.hypot(e.clientX - stray.x, e.clientY - stray.y) > 14, up = e.type !== 'pointermove', quick = e.timeStamp - stray.t < 600;
+  if (!up && !far) return; const go = (far || quick) && e.type !== 'pointercancel'; stray = null;
+  if (go && G && !paused && G.phase === 'play' && !isBot(G.turn) && !drag && performance.now() - called > 1200) { called = performance.now(); tap = null; recall(); }
+}
+for (const t of ['pointermove', 'pointerup', 'pointercancel']) document.addEventListener(t, strayed);
+function whyNot(f, e) {
   const i = G.pawns.findIndex(p => p.pl === G.turn && Math.hypot(f.x - (p.c + .5) * C, f.y - (p.r + .5) * C) < C * .5);
-  if (i < 0) return render();
+  if (i < 0) { if (G.pawns.some(p => p.pl !== G.turn && Math.hypot(f.x - (p.c + .5) * C, f.y - (p.r + .5) * C) < C * .5)) stray = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; return render(); }
   if (G.pawns[i].locked) refuse(tx.arrived);
   else if (!reach(i).length) refuse(tx.blocked);
   else { refuse(tx.other); nudge(); }
   render();
 }
+/* les boutons suivent eux-mêmes le doigt : un appui compte dès qu’il se relève sur le bouton ou juste à côté, même très bref, même s’il a glissé, même si d’autres mains touchent l’écran */
+const presses = new Map(); let pressed = -1e9, done = null, again = false;
+document.addEventListener('pointerdown', e => { again = true; const b = e.target.closest?.('button:not([data-step]),a[data-m]'); if (b && !e.button) presses.set(e.pointerId, b); }, true);
+document.addEventListener('pointercancel', e => presses.delete(e.pointerId));
+document.addEventListener('pointerup', e => {
+  const b = presses.get(e.pointerId); presses.delete(e.pointerId); if (!b?.isConnected) return;
+  const r = b.getBoundingClientRect(), near = 22; if (e.clientX < r.left - near || e.clientX > r.right + near || e.clientY < r.top - near || e.clientY > r.bottom + near) return;
+  pressed = performance.now(); done = b; again = false; b.click();
+});
+/* l’appui fabriqué ensuite par l’appareil ferait double emploi */
+document.addEventListener('click', e => { if (e.isTrusted && e.detail && performance.now() - pressed < 450 && (!again || done?.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 /* deux petits coups là où rien d'autre ne répond : l'estompe et l'onde repartent, pour retrouver ses pions */
 let tap = null;
 document.addEventListener('pointerdown', e => {
   const free = G && !paused && G.phase === 'play' && !isBot(G.turn) && !drag && e.isPrimary && !e.target.closest('#pause,.ok,.u') && !(hint && e.target.closest('#board'));
   if (!free) return void (tap = null);
   if (!tap || e.timeStamp - tap.t > 400 || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > (tel ? 48 : 90) * K) return void (tap = { t: e.timeStamp, x: e.clientX, y: e.clientY });
-  tap = null; G.told = [0, 1, 2, 3]; refuse(''); key(4); signal(); if (H) $('game').classList.add('once'); render();
+  tap = null; called = performance.now(); recall();
 });
 /* un joueur qui hésite longtemps découvre ce geste dans sa réglette, une seule fois par partie */
 function hesitate(dt) {
@@ -691,7 +735,7 @@ function build() {
   $('slats').innerHTML = POS.map(([x, y, a], i) => `<div class="slat ${TEAM[i % 2]}" style="left:${x}px;top:${y}px;transform:rotate(${a}deg)"><button class="t" aria-label="${tx.validate}"><span class="f"></span><span class="m"></span></button><span class="n" hidden></span><button class="u" aria-label="${tx.putBack}" style="${i === 1 ? 'left:-66px' : 'left:742px'}" hidden><svg width="26" height="26" fill="none" stroke="#1D2523" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5V11H11M5.6 11A8.6 8.6 0 1 1 5 15.6"/></svg></button></div>`).join('');
   slats = [...$('slats').children].map(e => ({ e, t: e.querySelector('.t'), f: e.querySelector('.f'), m: e.querySelector('.m'), n: e.querySelector('.n'), u: e.querySelector('.u') }));
   if (tel) slats.forEach((s, i) => { s.e.style.cssText = `left:196.5px;top:calc(var(--${i ? 'yr' : 'yb'}) + 26px)`; s.u.style.cssText = `left:auto;right:8px;top:calc(var(--rb) - var(--${i ? 'yr' : 'yb'}))`; });
-  slats.forEach((s, i) => { s.e.hidden = ![0, 1, 2, 3].some(pl => slatOf(pl) === i); s.t.onclick = () => s.e.classList.contains('ok') && commit(); s.u.onclick = undoMove; });
+  slats.forEach((s, i) => { s.e.hidden = ![0, 1, 2, 3].some(pl => slatOf(pl) === i); s.t.onclick = () => { if (still()) letGo(); if (s.e.classList.contains('ok')) commit(); }; s.u.onclick = undoMove; });
   $('trace').innerHTML = ''; card(); render();
 }
 const at = (el, x, y) => { const w = C * .73; el.style.transform = `translate(${x - w / 2}px,${y - w / 2}px)`; };
